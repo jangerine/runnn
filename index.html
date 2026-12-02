@@ -3,1424 +3,978 @@
 <html lang="ko">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>DREAM RUNNER</title>
-
 <script src="https://cdn.babylonjs.com/babylon.js"></script>
 
 <style>
-* {
-  box-sizing: border-box;
-  margin: 0;
-  padding: 0;
-  -webkit-tap-highlight-color: transparent;
-}
-
-html, body {
-  width: 100%;
-  height: 100%;
-  overflow: hidden;
-  background: #8bdcff;
-  font-family: Arial, sans-serif;
-  touch-action: none;
-}
-
-#renderCanvas {
-  width: 100%;
-  height: 100%;
-  display: block;
-  outline: none;
-  touch-action: none;
-}
-
-#hud {
-  position: fixed;
-  inset: 0;
-  pointer-events: none;
-  color: white;
-  z-index: 5;
-  text-shadow: 0 2px 5px #26334c;
-}
-
-.top {
-  position: absolute;
-  top: 15px;
-  left: 15px;
-  right: 15px;
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
-  gap: 8px;
-}
-
-.panel {
-  background: rgba(20,30,65,.72);
-  border: 1px solid rgba(255,255,255,.25);
-  border-radius: 14px;
-  padding: 10px 14px;
-  backdrop-filter: blur(8px);
-}
-
-.logo {
-  font-size: 19px;
-  font-weight: 1000;
-  letter-spacing: 1px;
-}
-
-.stat {
-  font-size: 13px;
-  margin-top: 4px;
-  font-weight: bold;
-}
-
-#progressWrap {
-  position: absolute;
-  top: 92px;
-  left: 15%;
-  right: 15%;
-  height: 9px;
-  background: rgba(0,0,0,.35);
-  border-radius: 20px;
-  overflow: hidden;
-}
-
-#progress {
-  width: 0%;
-  height: 100%;
-  background: linear-gradient(90deg,#00f5d4,#ffe45e);
-  border-radius: 20px;
-  transition: width .1s;
-}
-
-#centerMessage {
-  position: absolute;
-  top: 35%;
-  width: 100%;
-  text-align: center;
-  font-size: 25px;
-  font-weight: 1000;
-  opacity: 0;
-  transition: opacity .2s;
-}
-
-#controls {
-  position: fixed;
-  bottom: 22px;
-  left: 0;
-  right: 0;
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-end;
-  padding: 0 22px;
-  z-index: 10;
-  pointer-events: none;
-}
-
-#joystick {
-  width: 135px;
-  height: 135px;
-  border-radius: 50%;
-  background: rgba(20,30,65,.32);
-  border: 2px solid rgba(255,255,255,.5);
-  position: relative;
-  pointer-events: auto;
-  touch-action: none;
-}
-
-#stick {
-  position: absolute;
-  width: 57px;
-  height: 57px;
-  border-radius: 50%;
-  background: rgba(255,255,255,.85);
-  border: 3px solid #54baff;
-  top: 37px;
-  left: 37px;
-  box-shadow: 0 3px 12px #223;
-}
-
-.rightButtons {
-  display: flex;
-  align-items: flex-end;
-  gap: 12px;
-  pointer-events: auto;
-}
-
-.actionBtn {
-  width: 76px;
-  height: 76px;
-  border: 3px solid rgba(255,255,255,.8);
-  border-radius: 50%;
-  color: white;
-  font-weight: 1000;
-  font-size: 16px;
-  background: rgba(38,115,255,.8);
-  box-shadow: 0 5px 0 rgba(0,0,0,.25);
-  touch-action: none;
-}
-
-.actionBtn:active {
-  transform: translateY(4px);
-  box-shadow: none;
-}
-
-#jumpBtn {
-  width: 91px;
-  height: 91px;
-  font-size: 18px;
-  background: linear-gradient(135deg,#ff9d35,#ff426d);
-}
-
-#boostBtn {
-  background: linear-gradient(135deg,#00c9a7,#0089ff);
-}
-
-#overlay {
-  position: fixed;
-  inset: 0;
-  background: linear-gradient(135deg,rgba(14,28,73,.87),rgba(24,83,137,.72));
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  z-index: 20;
-  padding: 20px;
-}
-
-.menu {
-  width: min(440px,100%);
-  padding: 30px 23px;
-  text-align: center;
-  color: white;
-  background: rgba(13,25,61,.9);
-  border: 2px solid rgba(255,255,255,.25);
-  border-radius: 25px;
-  box-shadow: 0 20px 70px rgba(0,0,0,.4);
-}
-
-.menu h1 {
-  font-size: clamp(35px,9vw,54px);
-  font-weight: 1000;
-  color: #ffe66d;
-  text-shadow: 0 5px 0 #f16c56;
-  margin-bottom: 8px;
-}
-
-.menu p {
-  color: #dcecff;
-  line-height: 1.7;
-  font-size: 14px;
-  margin: 12px 0 20px;
-}
-
-.mainBtn {
-  width: 100%;
-  padding: 17px;
-  background: linear-gradient(90deg,#ff8c42,#ff477e);
-  border: none;
-  border-radius: 14px;
-  color: white;
-  font-weight: 1000;
-  font-size: 19px;
-  box-shadow: 0 5px 0 #a92d54;
-}
-
-.mainBtn:active {
-  transform: translateY(4px);
-  box-shadow: none;
-}
-
-.small {
-  font-size: 11px !important;
-  color: #a9c5e9 !important;
-}
-
-#pauseBtn {
-  position: absolute;
-  right: 16px;
-  top: 145px;
-  pointer-events: auto;
-  border: 1px solid white;
-  border-radius: 12px;
-  background: rgba(20,30,65,.7);
-  color: white;
-  padding: 9px 13px;
-  font-weight: bold;
-}
-
-@media (max-width:600px) {
-  #joystick {
-    width: 115px;
-    height: 115px;
-  }
-  #stick {
-    width: 49px;
-    height: 49px;
-    top: 31px;
-    left: 31px;
-  }
-  #controls {
-    padding: 0 13px;
-    bottom: 18px;
-  }
-  .rightButtons {
-    gap: 8px;
-  }
-  .actionBtn {
-    width: 62px;
-    height: 62px;
-    font-size: 13px;
-  }
-  #jumpBtn {
-    width: 77px;
-    height: 77px;
-    font-size: 16px;
-  }
-  .top {
-    top: 10px;
-    left: 10px;
-    right: 10px;
-  }
-  .panel {
-    padding: 8px 10px;
-  }
-  .logo {
-    font-size: 15px;
-  }
-  .stat {
-    font-size: 11px;
-  }
-  #progressWrap {
-    top: 76px;
-  }
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{width:100%;height:100%;overflow:hidden;background:#80d5ff;font-family:Arial,sans-serif;touch-action:none}
+#renderCanvas{width:100%;height:100%;display:block;touch-action:none;outline:none}
+#hud{position:fixed;inset:0;pointer-events:none;color:white;text-shadow:0 2px 4px #25304a;z-index:5}
+.top{position:absolute;top:13px;left:13px;right:13px;display:flex;justify-content:space-between}
+.panel{background:#17284ed9;border:1px solid #ffffff55;border-radius:13px;padding:10px 13px;backdrop-filter:blur(8px)}
+.logo{font-size:18px;font-weight:1000}
+.stat{font-size:12px;margin-top:5px;font-weight:bold}
+#progressWrap{position:absolute;top:85px;left:15%;right:15%;height:9px;background:#0006;border-radius:20px;overflow:hidden}
+#progress{width:0;height:100%;background:linear-gradient(90deg,#00efc5,#ffe45e)}
+#centerMessage{position:absolute;top:35%;width:100%;text-align:center;font-size:25px;font-weight:1000;opacity:0;transition:opacity .2s}
+#pauseBtn{position:absolute;right:14px;top:120px;pointer-events:auto;background:#17284ed9;color:white;border:1px solid white;padding:9px 13px;border-radius:10px}
+#controls{position:fixed;bottom:20px;left:0;right:0;display:flex;justify-content:space-between;align-items:flex-end;padding:0 18px;z-index:10;pointer-events:none}
+#joystick{width:125px;height:125px;border-radius:50%;background:#17284e55;border:2px solid #ffffff88;position:relative;pointer-events:auto;touch-action:none}
+#stick{position:absolute;width:52px;height:52px;left:34px;top:34px;border-radius:50%;background:#fff;border:3px solid #54baff;box-shadow:0 3px 12px #223}
+.rightButtons{display:flex;align-items:flex-end;gap:10px;pointer-events:auto}
+.actionBtn{width:69px;height:69px;border-radius:50%;border:3px solid #ffffffcc;color:white;font-size:13px;font-weight:1000;background:#267affdd;box-shadow:0 5px 0 #0004;touch-action:none}
+#jumpBtn{width:83px;height:83px;background:linear-gradient(135deg,#ff9d35,#ff426d);font-size:16px}
+#runBtn{background:linear-gradient(135deg,#ffb52e,#ef5737)}
+#boostBtn{background:linear-gradient(135deg,#00c9a7,#0089ff)}
+#staminaBox{position:absolute;bottom:155px;right:18px;width:145px;text-align:right}
+#staminaTitle{font-size:11px;font-weight:1000;margin-bottom:5px}
+#staminaTrack{height:9px;border-radius:10px;background:#0008;overflow:hidden;border:1px solid #ffffff88}
+#staminaFill{height:100%;width:100%;background:linear-gradient(90deg,#ffe34b,#ff963c);transition:width .1s}
+#runState{font-size:11px;margin-top:4px}
+#overlay{position:fixed;inset:0;background:linear-gradient(135deg,#101e55dd,#185589bb);display:flex;justify-content:center;align-items:center;z-index:20;padding:20px}
+.menu{width:min(430px,100%);padding:28px 22px;text-align:center;color:white;background:#0d193def;border:2px solid #ffffff44;border-radius:24px;box-shadow:0 20px 70px #0006}
+.menu h1{font-size:clamp(35px,9vw,54px);font-weight:1000;color:#ffe66d;text-shadow:0 5px 0 #f16c56}
+.menu p{color:#dcecff;line-height:1.8;font-size:14px;margin:15px 0 20px}
+.mainBtn{width:100%;padding:17px;background:linear-gradient(90deg,#ff8c42,#ff477e);border:0;border-radius:13px;color:white;font-weight:1000;font-size:19px;box-shadow:0 5px 0 #a92d54}
+.small{font-size:11px!important;color:#a9c5e9!important}
+@media(max-width:600px){
+ .top{top:9px;left:9px;right:9px}
+ .panel{padding:8px 10px}
+ .logo{font-size:15px}.stat{font-size:10px}
+ #progressWrap{top:73px}
+ #controls{padding:0 12px;bottom:15px}
+ #joystick{width:112px;height:112px}
+ #stick{left:29px;top:29px;width:50px;height:50px}
+ .rightButtons{gap:6px}
+ .actionBtn{width:57px;height:57px;font-size:11px}
+ #jumpBtn{width:74px;height:74px;font-size:15px}
+ #staminaBox{bottom:137px;right:12px;width:125px}
 }
 </style>
 </head>
 
 <body>
-
 <canvas id="renderCanvas"></canvas>
 
 <div id="hud">
-  <div class="top">
-    <div class="panel">
-      <div class="logo">🎡 DREAM RUNNER</div>
-      <div class="stat" id="distance">DISTANCE : 0m</div>
-    </div>
-
-    <div class="panel" style="text-align:right">
-      <div class="logo" id="timer">00:00.00</div>
-      <div class="stat" id="speed">SPEED : 0</div>
-    </div>
+ <div class="top">
+  <div class="panel">
+   <div class="logo">🎡 DREAM RUNNER</div>
+   <div class="stat" id="distance">DISTANCE : 0m</div>
   </div>
+  <div class="panel" style="text-align:right">
+   <div class="logo" id="timer">00:00.00</div>
+   <div class="stat" id="speed">SPEED : 0</div>
+  </div>
+ </div>
 
-  <div id="progressWrap"><div id="progress"></div></div>
-  <div id="centerMessage"></div>
-  <button id="pauseBtn">Ⅱ PAUSE</button>
+ <div id="progressWrap"><div id="progress"></div></div>
+ <div id="centerMessage"></div>
+ <button id="pauseBtn">Ⅱ PAUSE</button>
+
+ <div id="staminaBox">
+  <div id="staminaTitle">⚡ STAMINA</div>
+  <div id="staminaTrack"><div id="staminaFill"></div></div>
+  <div id="runState">READY</div>
+ </div>
 </div>
 
 <div id="controls">
-  <div id="joystick"><div id="stick"></div></div>
-
-  <div class="rightButtons">
-    <button class="actionBtn" id="boostBtn">BOOST</button>
-    <button class="actionBtn" id="jumpBtn">JUMP</button>
-  </div>
+ <div id="joystick"><div id="stick"></div></div>
+ <div class="rightButtons">
+  <button class="actionBtn" id="boostBtn">BOOST</button>
+  <button class="actionBtn" id="runBtn">RUN</button>
+  <button class="actionBtn" id="jumpBtn">JUMP</button>
+ </div>
 </div>
 
 <div id="overlay">
-  <div class="menu">
-    <h1>DREAM RUNNER</h1>
-    <p>
-      🎡 AMUSEMENT PARK RACE<br>
-      놀이공원의 장애물을 통과하고<br>
-      가장 빠르게 결승선에 도착하세요!
-    </p>
-    <p>
-      ◀ ▶ 좌우 이동<br>
-      JUMP 점프 / 2단 점프<br>
-      BOOST 가속
-    </p>
-    <button class="mainBtn" id="startBtn">START GAME</button>
-    <p class="small">BABYLON.JS · 3D RUNNING GAME</p>
-  </div>
+ <div class="menu" id="menu">
+  <h1>DREAM RUNNER</h1>
+  <p>
+   🎡 AMUSEMENT PARK RACE<br>
+   장애물을 피하고 결승선까지 달려라!<br><br>
+   ◀ ▶ 좌우 이동<br>
+   JUMP : 점프 / 2단 점프<br>
+   RUN : 달리기 / 기력 소모<br>
+   BOOST : 순간 가속
+  </p>
+  <button class="mainBtn" id="startBtn">START GAME</button>
+  <p class="small">BABYLON.JS · 3D RUNNING GAME</p>
+ </div>
 </div>
 
 <script>
 "use strict";
 
-// ==========================================
-// 1. ENGINE & SCENE
-// ==========================================
+// ======================================
+// 1. ENGINE / SCENE
+// ======================================
 
-const canvas = document.getElementById("renderCanvas");
-const engine = new BABYLON.Engine(canvas, true, {
-  preserveDrawingBuffer: true,
-  stencil: true,
-  antialias: true
-});
+const canvas=document.getElementById("renderCanvas");
+const engine=new BABYLON.Engine(canvas,true,{antialias:true});
+const scene=new BABYLON.Scene(engine);
+scene.clearColor=new BABYLON.Color4(.49,.80,1,1);
 
-const scene = new BABYLON.Scene(engine);
-scene.clearColor = new BABYLON.Color4(0.48,0.79,1,1);
-scene.collisionsEnabled = false;
-
-const camera = new BABYLON.FollowCamera(
-  "followCamera",
-  new BABYLON.Vector3(0,5,-11),
-  scene
+const camera=new BABYLON.FollowCamera(
+ "camera",new BABYLON.Vector3(0,5,-12),scene
 );
 
-camera.radius = 12;
-camera.heightOffset = 4.5;
-camera.rotationOffset = 180;
-camera.cameraAcceleration = 0.07;
-camera.maxCameraSpeed = 25;
-camera.lockedTarget = null;
-camera.attachControl(canvas,true);
-scene.activeCamera = camera;
+// 카메라 고정: 조작으로 회전하지 않음
+camera.radius=12;
+camera.heightOffset=4.5;
+camera.rotationOffset=180;
+camera.cameraAcceleration=.08;
+camera.maxCameraSpeed=30;
+camera.inputs.clear();
 
-const light = new BABYLON.HemisphericLight(
-  "skyLight",
-  new BABYLON.Vector3(0,1,0),
-  scene
+scene.activeCamera=camera;
+
+const light=new BABYLON.HemisphericLight(
+ "light",new BABYLON.Vector3(0,1,0),scene
 );
-light.intensity = 0.9;
+light.intensity=.95;
 
-const sun = new BABYLON.DirectionalLight(
-  "sun",
-  new BABYLON.Vector3(-0.5,-1,0.4),
-  scene
+const sun=new BABYLON.DirectionalLight(
+ "sun",new BABYLON.Vector3(-.5,-1,.4),scene
 );
-sun.position = new BABYLON.Vector3(20,40,-20);
-sun.intensity = 0.75;
+sun.position.set(20,40,-20);
+sun.intensity=.7;
 
-const mat = (name,color,emissive=null) => {
-  const m = new BABYLON.StandardMaterial(name,scene);
-  m.diffuseColor = BABYLON.Color3.FromHexString(color);
-  if(emissive) m.emissiveColor = BABYLON.Color3.FromHexString(emissive);
-  return m;
+function material(name,color,emissive=null){
+ const m=new BABYLON.StandardMaterial(name,scene);
+ m.diffuseColor=BABYLON.Color3.FromHexString(color);
+ if(emissive)m.emissiveColor=BABYLON.Color3.FromHexString(emissive);
+ return m;
+}
+
+const M={
+ track:material("track","#f5dfbf"),
+ grass:material("grass","#55b977"),
+ white:material("white","#ffffff"),
+ red:material("red","#ff4265"),
+ blue:material("blue","#368bff"),
+ yellow:material("yellow","#ffe15b"),
+ green:material("green","#42dfa0"),
+ purple:material("purple","#a77aff"),
+ dark:material("dark","#35405b"),
+ skin:material("skin","#ffc99b"),
+ hair:material("hair","#55352e"),
+ shirt:material("shirt","#ff5577"),
+ pants:material("pants","#3459a8"),
+ gold:material("gold","#ffcc42"),
+ black:material("black","#20283c"),
+ orange:material("orange","#ff873c")
 };
 
-const materials = {
-  track: mat("track","#f7e5cb"),
-  white: mat("white","#ffffff"),
-  red: mat("red","#ff4265"),
-  blue: mat("blue","#338dff"),
-  yellow: mat("yellow","#ffe15b"),
-  green: mat("green","#40dba0"),
-  purple: mat("purple","#a77aff"),
-  dark: mat("dark","#35405b"),
-  skin: mat("skin","#ffc99b"),
-  hair: mat("hair","#55352e"),
-  shirt: mat("shirt","#ff5577"),
-  pants: mat("pants","#3459a8"),
-  gold: mat("gold","#ffcc42"),
-  glass: mat("glass","#82dfff")
-};
-
-// ==========================================
-// 2. WORLD DECORATIONS
-// ==========================================
-
-function box(name,pos,scale,material,rotation=null) {
-  const mesh = BABYLON.MeshBuilder.CreateBox(name,{size:1},scene);
-  mesh.position.copyFrom(pos);
-  mesh.scaling.copyFrom(scale);
-  mesh.material = material;
-  if(rotation) mesh.rotation.copyFrom(rotation);
-  return mesh;
+function box(name,pos,scale,mat,parent=null){
+ const o=BABYLON.MeshBuilder.CreateBox(name,{size:1},scene);
+ o.position.copyFrom(pos);
+ o.scaling.copyFrom(scale);
+ o.material=mat;
+ if(parent)o.parent=parent;
+ return o;
 }
 
-function sphere(name,pos,diameter,material) {
-  const mesh = BABYLON.MeshBuilder.CreateSphere(
-    name,{diameter,segments:12},scene
-  );
-  mesh.position.copyFrom(pos);
-  mesh.material = material;
-  return mesh;
+function sphere(name,pos,diameter,mat,parent=null){
+ const o=BABYLON.MeshBuilder.CreateSphere(name,{diameter,segments:16},scene);
+ o.position.copyFrom(pos);
+ o.material=mat;
+ if(parent)o.parent=parent;
+ return o;
 }
 
-function cylinder(name,pos,height,diameter,material,rotation=null) {
-  const mesh = BABYLON.MeshBuilder.CreateCylinder(
-    name,{height,diameter,tessellation:16},scene
-  );
-  mesh.position.copyFrom(pos);
-  mesh.material = material;
-  if(rotation) mesh.rotation.copyFrom(rotation);
-  return mesh;
+function cylinder(name,pos,height,diameter,mat,parent=null){
+ const o=BABYLON.MeshBuilder.CreateCylinder(
+  name,{height,diameter,tessellation:20},scene
+ );
+ o.position.copyFrom(pos);
+ o.material=mat;
+ if(parent)o.parent=parent;
+ return o;
 }
 
-// Main running track
-const ground = box(
-  "mainTrack",
-  new BABYLON.Vector3(0,-0.55,110),
-  new BABYLON.Vector3(14,1,230),
-  materials.track
-);
+// ======================================
+// 2. MAP
+// ======================================
 
-// Side rails
-for(let side of [-1,1]) {
-  box(
-    "sideRail",
-    new BABYLON.Vector3(side*7.2,0.2,110),
-    new BABYLON.Vector3(0.6,0.8,230),
-    materials.blue
-  );
+box("grass",
+ new BABYLON.Vector3(0,-1.25,110),
+ new BABYLON.Vector3(200,.3,270),M.grass);
 
-  box(
-    "sideTop",
-    new BABYLON.Vector3(side*7.2,0.65,110),
-    new BABYLON.Vector3(0.85,0.12,230),
-    materials.white
-  );
+box("track",
+ new BABYLON.Vector3(0,-.55,110),
+ new BABYLON.Vector3(14,1,230),M.track);
+
+for(const side of [-1,1]){
+ box("rail",
+  new BABYLON.Vector3(side*7.2,.1,110),
+  new BABYLON.Vector3(.55,.7,230),M.blue);
+ box("railTop",
+  new BABYLON.Vector3(side*7.2,.5,110),
+  new BABYLON.Vector3(.75,.12,230),M.white);
 }
 
-// Lane markings
-for(let z=5;z<225;z+=10) {
-  box(
-    "laneMark",
-    new BABYLON.Vector3(0,-0.02,z),
-    new BABYLON.Vector3(0.12,0.03,4),
-    materials.white
-  );
+for(let z=5;z<225;z+=10){
+ box("line",
+  new BABYLON.Vector3(0,-.02,z),
+  new BABYLON.Vector3(.12,.03,4),M.white);
 }
-
-// Grass around the track
-const grassMat = mat("grass","#63c77b");
-const grass = box(
-  "grass",
-  new BABYLON.Vector3(0,-1.3,110),
-  new BABYLON.Vector3(200,0.3,270),
-  grassMat
-);
-
-// Rebuild track over grass
-ground.position.y = -0.55;
 
 // Trees
-for(let z=5;z<230;z+=17) {
-  for(let side of [-1,1]) {
-    const x=side*(12+Math.random()*5);
-    cylinder(
-      "treeTrunk",
-      new BABYLON.Vector3(x,1,z),
-      2,0.65,materials.hair
-    );
-    sphere(
-      "treeTop",
-      new BABYLON.Vector3(x,3,z),
-      3.5,
-      materials.green
-    );
-  }
+for(let z=5;z<230;z+=17){
+ for(const side of [-1,1]){
+  const x=side*(12+Math.random()*4);
+  cylinder("trunk",new BABYLON.Vector3(x,1,z),2,.6,M.hair);
+  sphere("tree",new BABYLON.Vector3(x,3,z),3.5,M.green);
+ }
 }
 
-// Colorful park lamps
-for(let z=8;z<225;z+=20) {
-  for(let side of [-1,1]) {
-    const x=side*8.5;
-    cylinder(
-      "lampPost",
-      new BABYLON.Vector3(x,1.5,z),
-      3,0.2,materials.dark
-    );
-    sphere(
-      "lamp",
-      new BABYLON.Vector3(x,3.2,z),
-      0.8,materials.yellow
-    );
-  }
+// Park lights
+for(let z=8;z<225;z+=20){
+ for(const side of [-1,1]){
+  const x=side*8.5;
+  cylinder("lampPost",new BABYLON.Vector3(x,1.5,z),3,.2,M.dark);
+  sphere("lamp",new BABYLON.Vector3(x,3.2,z),.7,M.yellow);
+ }
 }
 
-// Ferris wheel in the distance
-function createFerrisWheel(x,z) {
-  const center = new BABYLON.Vector3(x,11,z);
+// Ferris wheels
+function createFerrisWheel(x,z){
+ const root=new BABYLON.TransformNode("ferrisRoot",scene);
+ root.position.set(x,10,z);
 
-  cylinder(
-    "ferrisSupport",
-    new BABYLON.Vector3(x-2,5,z),
-    10,0.35,materials.red,
-    new BABYLON.Vector3(0,0,-0.2)
-  );
-  cylinder(
-    "ferrisSupport",
-    new BABYLON.Vector3(x+2,5,z),
-    10,0.35,materials.red,
-    new BABYLON.Vector3(0,0,0.2)
-  );
+ const ring=BABYLON.MeshBuilder.CreateTorus(
+  "ferrisRing",{diameter:13,thickness:.3,tessellation:48},scene
+ );
+ ring.parent=root;
+ ring.material=M.purple;
 
-  const wheel = new BABYLON.TransformNode("wheel",scene);
-  wheel.position.copyFrom(center);
+ cylinder("hub",BABYLON.Vector3.Zero(),.8,.9,M.yellow,root);
 
-  const ring = BABYLON.MeshBuilder.CreateTorus(
-    "wheelRing",{diameter:13,thickness:0.25,tessellation:48},scene
-  );
-  ring.parent=wheel;
-  ring.material=materials.purple;
+ for(let i=0;i<10;i++){
+  const a=i*Math.PI*2/10;
+  const p=new BABYLON.Vector3(Math.sin(a)*6.5,Math.cos(a)*6.5,0);
+  const spoke=box("spoke",p,new BABYLON.Vector3(.13,13,.13),M.white,root);
+  spoke.rotation.z=-a;
 
-  cylinder(
-    "wheelHub",
-    new BABYLON.Vector3(0,0,0),
-    0.7,0.8,materials.yellow,
-    new BABYLON.Vector3(Math.PI/2,0,0)
-  ).parent=wheel;
-
-  for(let i=0;i<10;i++) {
-    const angle=i*Math.PI*2/10;
-    const p=new BABYLON.Vector3(
-      Math.sin(angle)*6.5,
-      Math.cos(angle)*6.5,
-      0
-    );
-    const spoke=box(
-      "spoke",
-      p,
-      new BABYLON.Vector3(0.12,13,0.12),
-      materials.white
-    );
-    spoke.parent=wheel;
-    spoke.rotation.z=-angle;
-
-    const cabin=sphere(
-      "cabin",
-      new BABYLON.Vector3(p.x,p.y-0.8,0),
-      1.1,
-      i%2===0?materials.red:materials.yellow
-    );
-    cabin.parent=wheel;
-  }
-
-  return wheel;
+  const cabin=sphere("cabin",
+   new BABYLON.Vector3(p.x,p.y-.8,0),1.1,
+   i%2?M.red:M.yellow,root);
+ }
+ cylinder("supportL",new BABYLON.Vector3(-2,-5,0),10,.35,M.red);
+ cylinder("supportR",new BABYLON.Vector3(2,-5,0),10,.35,M.red);
+ return root;
 }
 
-const ferrisWheels=[
-  createFerrisWheel(-25,35),
-  createFerrisWheel(25,75),
-  createFerrisWheel(-25,150)
+const wheels=[
+ createFerrisWheel(-25,35),
+ createFerrisWheel(25,75),
+ createFerrisWheel(-25,150)
 ];
 
-// Decorative arch
-function createArch(z) {
-  box(
-    "archTop",
-    new BABYLON.Vector3(0,7,z),
-    new BABYLON.Vector3(16,0.8,0.8),
-    materials.purple
-  );
-  for(let x of [-7,7]) {
-    box(
-      "archLeg",
-      new BABYLON.Vector3(x,3.5,z),
-      new BABYLON.Vector3(0.8,7,0.8),
-      materials.red
-    );
-  }
-  for(let i=0;i<7;i++) {
-    sphere(
-      "archLight",
-      new BABYLON.Vector3(-6+i*2,7.7,z),
-      0.5,
-      i%2===0?materials.yellow:materials.green
-    );
-  }
-}
-createArch(4);
-createArch(220);
+// ======================================
+// 3. PLAYER
+// ======================================
 
-// ==========================================
-// 3. PLAYER CHARACTER
-// ==========================================
+const player=new BABYLON.TransformNode("player",scene);
+player.position.set(0,0,0);
 
-const player = new BABYLON.TransformNode("player",scene);
-player.position = new BABYLON.Vector3(0,0,0);
+const body=box("body",new BABYLON.Vector3(0,1.25,0),
+ new BABYLON.Vector3(.8,1.05,.48),M.shirt,player);
 
-const body = box(
-  "playerBody",
-  new BABYLON.Vector3(0,1.25,0),
-  new BABYLON.Vector3(0.8,1.05,0.48),
-  materials.shirt
-);
-body.parent=player;
+sphere("head",new BABYLON.Vector3(0,2.15,0),.85,M.skin,player);
 
-const head = sphere(
-  "playerHead",
-  new BABYLON.Vector3(0,2.15,0),
-  0.85,
-  materials.skin
-);
-head.parent=player;
+const hair=sphere("hair",new BABYLON.Vector3(0,2.42,0),
+ .88,M.hair,player);
+hair.scaling.y=.55;
 
-const hair = sphere(
-  "playerHair",
-  new BABYLON.Vector3(0,2.42,0),
-  0.88,
-  materials.hair
-);
-hair.scaling.y=0.55;
-hair.parent=player;
-
-const eyes=[];
-for(let x of [-0.16,0.16]) {
-  const eye=sphere(
-    "eye",
-    new BABYLON.Vector3(x,2.2,0.38),
-    0.1,
-    materials.dark
-  );
-  eye.parent=player;
-  eyes.push(eye);
+for(const x of [-.16,.16]){
+ sphere("eye",new BABYLON.Vector3(x,2.2,.38),.1,M.dark,player);
 }
 
-const arms=[];
-for(let side of [-1,1]) {
-  const arm=box(
-    "arm",
-    new BABYLON.Vector3(side*0.52,1.35,0),
-    new BABYLON.Vector3(0.23,0.75,0.25),
-    materials.skin
-  );
-  arm.parent=player;
-  arms.push(arm);
-}
+const arms=[],legs=[];
 
-const legs=[];
-for(let side of [-1,1]) {
-  const leg=box(
-    "leg",
-    new BABYLON.Vector3(side*0.22,0.48,0),
-    new BABYLON.Vector3(0.3,0.85,0.35),
-    materials.pants
-  );
-  leg.parent=player;
-  legs.push(leg);
+for(const side of [-1,1]){
+ arms.push(box("arm",new BABYLON.Vector3(side*.52,1.35,0),
+  new BABYLON.Vector3(.23,.75,.25),M.skin,player));
+
+ legs.push(box("leg",new BABYLON.Vector3(side*.22,.48,0),
+  new BABYLON.Vector3(.3,.85,.35),M.pants,player));
 }
 
 camera.lockedTarget=player;
 
-// ==========================================
-// 4. OBSTACLE SYSTEM
-// ==========================================
+// ======================================
+// 4. IMPROVED OBSTACLES
+// ======================================
 
 const obstacles=[];
 const movingObjects=[];
 const boostPads=[];
 const checkpoints=[];
 
-function addObstacle(type,x,z,options={}) {
-  const root=new BABYLON.TransformNode(
-    "obstacle_"+type,scene
-  );
-  root.position.set(x,0,z);
+// 장애물의 중심은 낮게 설정
+function addSpinner(z){
+ const root=new BABYLON.TransformNode("spinner",scene);
+ root.position.set(0,0,z);
 
-  if(type==="spinner") {
-    const pole=cylinder(
-      "spinnerPole",
-      new BABYLON.Vector3(0,1.2,0),
-      2.4,0.45,materials.purple
-    );
-    pole.parent=root;
+ cylinder("spinnerBase",new BABYLON.Vector3(0,.3,0),
+  .6,1.2,M.purple,root);
 
-    const arm=box(
-      "spinnerArm",
-      new BABYLON.Vector3(0,1.55,0),
-      new BABYLON.Vector3(5.5,0.35,0.6),
-      materials.red
-    );
-    arm.parent=root;
+ cylinder("spinnerPole",new BABYLON.Vector3(0,.75,0),
+  .9,.3,M.dark,root);
 
-    for(let x2 of [-2.5,2.5]) {
-      sphere(
-        "spinnerBall",
-        new BABYLON.Vector3(x2,1.55,0),
-        0.8,materials.yellow
-      ).parent=root;
-    }
+ const armRoot=new BABYLON.TransformNode("rotatingArm",scene);
+ armRoot.parent=root;
+ armRoot.position.y=.85;
 
-    movingObjects.push({
-      root,type:"spinner",speed:options.speed||2
-    });
+ box("spinnerBeam",new BABYLON.Vector3(0,0,0),
+  new BABYLON.Vector3(5.8,.3,.55),M.red,armRoot);
 
-    obstacles.push({
-      type,root,radius:3.2,
-      height:2.2
-    });
-  }
+ for(const x of [-2.8,2.8]){
+  sphere("spinnerEnd",new BABYLON.Vector3(x,0,0),
+   .7,M.yellow,armRoot);
+ }
 
-  if(type==="gate") {
-    const gate=box(
-      "movingGate",
-      new BABYLON.Vector3(0,1.5,0),
-      new BABYLON.Vector3(3.8,2.8,0.8),
-      materials.blue
-    );
-    gate.parent=root;
+ box("spinnerStripe",new BABYLON.Vector3(0,.18,0),
+  new BABYLON.Vector3(4.8,.06,.58),M.white,armRoot);
 
-    movingObjects.push({
-      root,type:"gate",
-      center:x,
-      range:options.range||3,
-      speed:options.speed||1.5,
-      phase:Math.random()*6
-    });
+ movingObjects.push({type:"spinner",root:armRoot,speed:1.9});
 
-    obstacles.push({
-      type,root,radius:1.7,height:3
-    });
-  }
-
-  if(type==="wall") {
-    const wall=box(
-      "wall",
-      new BABYLON.Vector3(0,1.5,0),
-      new BABYLON.Vector3(3,3,1),
-      materials.red
-    );
-    wall.parent=root;
-    obstacles.push({
-      type,root,radius:1.8,height:3
-    });
-  }
-
-  if(type==="jumpBarrier") {
-    box(
-      "jumpBarrier",
-      new BABYLON.Vector3(0,0.55,0),
-      new BABYLON.Vector3(4.5,1.1,1),
-      materials.yellow
-    ).parent=root;
-
-    obstacles.push({
-      type,root,radius:2.8,height:1.3
-    });
-  }
-
-  if(type==="swing") {
-    const pole=box(
-      "swingPole",
-      new BABYLON.Vector3(0,2,0),
-      new BABYLON.Vector3(0.3,4,0.3),
-      materials.dark
-    );
-    pole.parent=root;
-
-    const arm=box(
-      "swingArm",
-      new BABYLON.Vector3(0,3.8,0),
-      new BABYLON.Vector3(6,0.35,0.6),
-      materials.green
-    );
-    arm.parent=root;
-
-    movingObjects.push({
-      root,type:"swing",speed:2.2
-    });
-
-    obstacles.push({
-      type,root,radius:3.2,height:4.2
-    });
-  }
+ obstacles.push({type:"spinner",root,z,radius:3.1});
 }
 
-// Course obstacle layout
-addObstacle("spinner",0,18,{speed:2.2});
-addObstacle("jumpBarrier",0,30);
-addObstacle("gate",0,44,{range:3.5,speed:1.6});
-addObstacle("wall",-3.4,59);
-addObstacle("wall",3.4,59);
-addObstacle("spinner",0,74,{speed:-2.5});
-addObstacle("jumpBarrier",0,88);
-addObstacle("swing",0,102);
-addObstacle("gate",0,116,{range:4,speed:2});
-addObstacle("wall",3.5,132);
-addObstacle("wall",-3.5,132);
-addObstacle("spinner",0,146,{speed:3});
-addObstacle("jumpBarrier",0,161);
-addObstacle("gate",0,176,{range:3,speed:2.5});
-addObstacle("swing",0,190);
+function addGate(z){
+ const root=new BABYLON.TransformNode("gate",scene);
+ root.position.set(0,0,z);
 
-// ==========================================
-// 5. BOOST PADS & CHECKPOINTS
-// ==========================================
+ // 낮은 좌우 이동 장애물
+ const gate=box("gateBody",new BABYLON.Vector3(0,.85,0),
+  new BABYLON.Vector3(2.8,1.6,.65),M.blue,root);
 
-function addBoost(z,x=0) {
-  const pad=box(
-    "boostPad",
-    new BABYLON.Vector3(x,0.05,z),
-    new BABYLON.Vector3(3.5,0.12,4),
-    materials.green
-  );
+ box("gateStripe",new BABYLON.Vector3(0,1.15,-.34),
+  new BABYLON.Vector3(2.5,.15,.05),M.white,root);
 
-  const glow=mat(
-    "boostGlow"+z,"#00ffcc","#00ffcc"
-  );
-  pad.material=glow;
-  boostPads.push({mesh:pad,used:false});
+ sphere("gateLight",new BABYLON.Vector3(0,1.85,0),
+  .5,M.yellow,root);
+
+ movingObjects.push({
+  type:"gate",root,center:0,range:3.4,speed:1.6,phase:Math.random()*5
+ });
+
+ obstacles.push({type:"gate",root,z,radius:1.8});
 }
 
-[12,65,108,155,205].forEach(z=>addBoost(z));
+function addBarrier(z){
+ const root=new BABYLON.TransformNode("barrier",scene);
+ root.position.set(0,0,z);
 
-function addCheckpoint(z) {
-  const cp=box(
-    "checkpoint",
-    new BABYLON.Vector3(0,0.2,z),
-    new BABYLON.Vector3(12,0.1,0.8),
-    materials.gold
-  );
-  checkpoints.push({z,activated:false,mesh:cp});
+ // 낮은 장애물: 점프로 쉽게 통과 가능
+ box("barrierBase",new BABYLON.Vector3(0,.42,0),
+  new BABYLON.Vector3(4.3,.84,.65),M.orange,root);
+
+ box("barrierTop",new BABYLON.Vector3(0,.87,0),
+  new BABYLON.Vector3(4.5,.12,.75),M.yellow,root);
+
+ for(let x=-1.5;x<=1.5;x+=1){
+  box("barrierStripe",new BABYLON.Vector3(x,.45,-.34),
+   new BABYLON.Vector3(.15,.55,.04),M.white,root);
+ }
+
+ obstacles.push({type:"barrier",root,z,radius:2.7});
 }
-[70,145].forEach(addCheckpoint);
 
-// ==========================================
+function addSwing(z){
+ const root=new BABYLON.TransformNode("swing",scene);
+ root.position.set(0,0,z);
+
+ cylinder("swingBase",new BABYLON.Vector3(0,.25,0),
+  .5,1,M.purple,root);
+
+ box("swingSupport",new BABYLON.Vector3(0,1.6,0),
+  new BABYLON.Vector3(.35,2.5,.35),M.dark,root);
+
+ const armRoot=new BABYLON.TransformNode("swingArm",scene);
+ armRoot.parent=root;
+ armRoot.position.y=2.35;
+
+ box("swingBeam",new BABYLON.Vector3(0,0,0),
+  new BABYLON.Vector3(4.8,.3,.45),M.green,armRoot);
+
+ for(const x of [-2.3,2.3]){
+  sphere("swingBall",new BABYLON.Vector3(x,0,0),
+   .7,M.yellow,armRoot);
+ }
+
+ movingObjects.push({type:"swing",root:armRoot,speed:1.5});
+ obstacles.push({type:"swing",root,z,radius:2.8});
+}
+
+// Course
+addSpinner(18);
+addBarrier(30);
+addGate(44);
+addBarrier(59);
+addSpinner(74);
+addBarrier(88);
+addSwing(102);
+addGate(116);
+addBarrier(132);
+addSpinner(146);
+addBarrier(161);
+addGate(176);
+addSwing(190);
+addBarrier(205);
+
+// ======================================
+// 5. BOOST / CHECKPOINTS
+// ======================================
+
+function addBoost(z){
+ const pad=box("boostPad",new BABYLON.Vector3(0,.04,z),
+  new BABYLON.Vector3(3.5,.12,4),M.green);
+
+ for(let x of [-1.2,0,1.2]){
+  box("boostArrow",new BABYLON.Vector3(x,.12,z),
+   new BABYLON.Vector3(.12,.04,2),M.white);
+ }
+
+ boostPads.push({mesh:pad,used:false});
+}
+
+[12,65,108,155,205].forEach(addBoost);
+
+[70,145].forEach(z=>{
+ const cp=box("checkpoint",new BABYLON.Vector3(0,.15,z),
+  new BABYLON.Vector3(12,.1,.6),M.gold);
+ checkpoints.push({z,activated:false,mesh:cp});
+});
+
+// ======================================
 // 6. GAME STATE
-// ==========================================
+// ======================================
 
 const FINISH_Z=220;
 
-let running=false;
-let paused=false;
-let finished=false;
-
-let speed=0;
-let baseSpeed=13;
-let maxSpeed=22;
+let running=false,paused=false,finished=false;
+let speed=0,baseSpeed=13,maxSpeed=22;
 let boostTime=0;
+let velocityY=0,grounded=true,jumpCount=0;
+let elapsed=0,checkpointZ=0;
+let hitCooldown=0,invincible=0;
+let runHeld=false;
+let stamina=100;
+let sprinting=false;
 
-let velocityY=0;
-let grounded=true;
-let jumpCount=0;
-
-let elapsed=0;
-let checkpointZ=0;
-let lastTime=performance.now();
+const MAX_STAMINA=100;
+const STAMINA_DRAIN=25; // 초당 기력 감소
+const STAMINA_REGEN=17; // 초당 기력 회복
+const SPRINT_SPEED=21;
+const gravity=19;
+const jumpPower=8.8;
+const doubleJumpPower=8.2;
 
 let moveInput=0;
 let keyboard={};
 let joystickActive=false;
 let joystickX=0;
+let animationTime=0;
 
-let hitCooldown=0;
-let invincible=0;
-
-const gravity=19;
-const jumpPower=8.8;
-const doubleJumpPower=8.2;
-
-// ==========================================
+// ======================================
 // 7. INPUT
-// ==========================================
+// ======================================
 
 window.addEventListener("keydown",e=>{
-  keyboard[e.code]=true;
+ keyboard[e.code]=true;
 
-  if([
-    "Space","ArrowUp","ArrowDown",
-    "ArrowLeft","ArrowRight"
-  ].includes(e.code)) e.preventDefault();
+ if(["Space","ArrowLeft","ArrowRight","ArrowUp"].includes(e.code))
+  e.preventDefault();
 
-  if(e.code==="Space"&&!e.repeat) jump();
-  if(e.code==="ShiftLeft"&&!e.repeat) activateBoost();
-  if(e.code==="Escape") togglePause();
+ if(e.code==="Space"&&!e.repeat)jump();
+ if(e.code==="ShiftLeft"||e.code==="ShiftRight")runHeld=true;
+ if(e.code==="Escape")togglePause();
 });
 
 window.addEventListener("keyup",e=>{
-  keyboard[e.code]=false;
+ keyboard[e.code]=false;
+ if(e.code==="ShiftLeft"||e.code==="ShiftRight")runHeld=false;
 });
 
-function updateInput() {
-  let value=0;
-
-  if(keyboard["ArrowLeft"]||keyboard["KeyA"]) value-=1;
-  if(keyboard["ArrowRight"]||keyboard["KeyD"]) value+=1;
-
-  if(joystickActive) {
-    value=joystickX;
-  }
-
-  moveInput=value;
+function updateInput(){
+ let v=0;
+ if(keyboard.ArrowLeft||keyboard.KeyA)v-=1;
+ if(keyboard.ArrowRight||keyboard.KeyD)v+=1;
+ if(joystickActive)v=joystickX;
+ moveInput=v;
 }
 
 const joystick=document.getElementById("joystick");
 const stick=document.getElementById("stick");
-
 let joystickPointer=null;
 
 joystick.addEventListener("pointerdown",e=>{
-  joystickPointer=e.pointerId;
-  joystick.setPointerCapture(e.pointerId);
-  joystickActive=true;
-  updateJoystick(e);
+ joystickPointer=e.pointerId;
+ joystick.setPointerCapture(e.pointerId);
+ joystickActive=true;
+ updateJoystick(e);
 });
 
 joystick.addEventListener("pointermove",e=>{
-  if(e.pointerId!==joystickPointer)return;
-  updateJoystick(e);
+ if(e.pointerId===joystickPointer)updateJoystick(e);
 });
 
-function updateJoystick(e) {
-  const rect=joystick.getBoundingClientRect();
-  const cx=rect.left+rect.width/2;
-  const cy=rect.top+rect.height/2;
+function updateJoystick(e){
+ const r=joystick.getBoundingClientRect();
+ let dx=e.clientX-(r.left+r.width/2);
+ let dy=e.clientY-(r.top+r.height/2);
+ const max=r.width*.34;
+ const len=Math.hypot(dx,dy);
 
-  let dx=e.clientX-cx;
-  let dy=e.clientY-cy;
+ if(len>max){dx=dx/len*max;dy=dy/len*max;}
 
-  const max=rect.width*0.34;
-  const len=Math.sqrt(dx*dx+dy*dy);
-
-  if(len>max) {
-    dx=dx/len*max;
-    dy=dy/len*max;
-  }
-
-  stick.style.transform=`translate(${dx}px,${dy}px)`;
-  joystickX=Math.max(-1,Math.min(1,dx/max));
+ stick.style.transform=`translate(${dx}px,${dy}px)`;
+ joystickX=Math.max(-1,Math.min(1,dx/max));
 }
 
-function releaseJoystick(e) {
-  if(e.pointerId!==joystickPointer)return;
-  joystickPointer=null;
-  joystickActive=false;
-  joystickX=0;
-  stick.style.transform="translate(0,0)";
+function releaseJoystick(e){
+ if(e.pointerId!==joystickPointer)return;
+ joystickPointer=null;
+ joystickActive=false;
+ joystickX=0;
+ stick.style.transform="translate(0,0)";
 }
 
 joystick.addEventListener("pointerup",releaseJoystick);
 joystick.addEventListener("pointercancel",releaseJoystick);
 
-document.getElementById("jumpBtn").addEventListener(
-  "pointerdown",e=>{
-    e.preventDefault();
-    jump();
-  }
-);
+// RUN: 누르는 동안 달리기
+const runBtn=document.getElementById("runBtn");
 
-document.getElementById("boostBtn").addEventListener(
-  "pointerdown",e=>{
-    e.preventDefault();
-    activateBoost();
-  }
-);
+runBtn.addEventListener("pointerdown",e=>{
+ e.preventDefault();
+ runHeld=true;
+ runBtn.setPointerCapture(e.pointerId);
+});
 
-// ==========================================
+function stopRun(){
+ runHeld=false;
+}
+
+runBtn.addEventListener("pointerup",stopRun);
+runBtn.addEventListener("pointercancel",stopRun);
+runBtn.addEventListener("lostpointercapture",stopRun);
+
+document.getElementById("jumpBtn").addEventListener("pointerdown",e=>{
+ e.preventDefault();
+ jump();
+});
+
+document.getElementById("boostBtn").addEventListener("pointerdown",e=>{
+ e.preventDefault();
+ activateBoost();
+});
+
+// ======================================
 // 8. PLAYER ACTIONS
-// ==========================================
+// ======================================
 
-function jump() {
-  if(!running||paused||finished)return;
+function jump(){
+ if(!running||paused||finished)return;
 
-  if(jumpCount===0) {
-    velocityY=jumpPower;
-    grounded=false;
-    jumpCount=1;
-    showMessage("JUMP!",450);
-  }
-  else if(jumpCount===1) {
-    velocityY=doubleJumpPower;
-    jumpCount=2;
-    showMessage("DOUBLE JUMP!",550);
-  }
+ if(jumpCount===0){
+  velocityY=jumpPower;
+  grounded=false;
+  jumpCount=1;
+  showMessage("JUMP!");
+ }else if(jumpCount===1){
+  velocityY=doubleJumpPower;
+  jumpCount=2;
+  showMessage("DOUBLE JUMP!");
+ }
 }
 
-function activateBoost() {
-  if(!running||paused||finished)return;
-
-  boostTime=2.2;
-  showMessage("🚀 BOOST!",650);
+function activateBoost(){
+ if(!running||paused||finished)return;
+ boostTime=2.2;
+ showMessage("🚀 BOOST!");
 }
 
-function showMessage(text,duration=500) {
-  const el=document.getElementById("centerMessage");
-  el.textContent=text;
-  el.style.opacity=1;
-
-  clearTimeout(el._timer);
-  el._timer=setTimeout(()=>{
-    el.style.opacity=0;
-  },duration);
+function showMessage(text,duration=600){
+ const el=document.getElementById("centerMessage");
+ el.textContent=text;
+ el.style.opacity=1;
+ clearTimeout(el._timer);
+ el._timer=setTimeout(()=>el.style.opacity=0,duration);
 }
 
-// ==========================================
-// 9. COLLISION & RECOVERY
-// ==========================================
+// ======================================
+// 9. STAMINA / RUNNING
+// ======================================
 
-function hitObstacle() {
-  if(invincible>0||hitCooldown>0)return;
+function updateStamina(dt){
+ const canRun=runHeld&&stamina>0;
 
-  hitCooldown=1.3;
-  invincible=1.3;
-  speed=Math.max(5,speed*0.55);
+ sprinting=canRun;
 
-  showMessage("OUCH! SLOW DOWN!",850);
+ if(sprinting){
+  stamina-=STAMINA_DRAIN*dt;
+  stamina=Math.max(0,stamina);
+ }else{
+  stamina+=STAMINA_REGEN*dt;
+  stamina=Math.min(MAX_STAMINA,stamina);
+ }
 
-  // Short recovery, not a full restart.
-  player.position.x=Math.max(
-    -5.3,
-    Math.min(5.3,player.position.x)
-  );
+ if(stamina<=0)sprinting=false;
+
+ const fill=document.getElementById("staminaFill");
+ fill.style.width=stamina+"%";
+
+ if(stamina<25){
+  fill.style.background="linear-gradient(90deg,#ff3434,#ff8a42)";
+ }else{
+  fill.style.background="linear-gradient(90deg,#ffe34b,#ff963c)";
+ }
+
+ document.getElementById("runState").textContent=
+  sprinting?"⚡ RUNNING":stamina<=0?"RESTING":"READY";
+
+ runBtn.style.opacity=sprinting?"1":".75";
 }
 
-function recoverPlayer() {
-  player.position.z=checkpointZ;
-  player.position.x=0;
-  player.position.y=0;
+// ======================================
+// 10. OBSTACLE COLLISION
+// ======================================
 
-  velocityY=0;
-  grounded=true;
-  jumpCount=0;
-  speed=8;
-  invincible=2;
+function hitObstacle(){
+ if(invincible>0||hitCooldown>0)return;
 
-  showMessage("CHECKPOINT!",1000);
+ hitCooldown=1.2;
+ invincible=1.2;
+ speed=Math.max(6,speed*.55);
+ showMessage("OUCH! SLOW DOWN!",850);
 }
 
-function checkCollisions() {
-  if(invincible>0)return;
+function checkCollisions(){
+ if(invincible>0)return;
 
-  for(const obstacle of obstacles) {
-    const z=obstacle.root.position.z;
+ for(const o of obstacles){
+  if(Math.abs(player.position.z-o.z)>1.1)continue;
 
-    if(Math.abs(player.position.z-z)>1.4)continue;
+  let hit=false;
 
-    let x=obstacle.root.position.x;
+  if(o.type==="spinner"||o.type==="swing"){
+   const arm=o.root;
+   const dx=player.position.x-o.root.position.x;
+   const angle=arm.rotation.y;
+   const along=Math.abs(dx*Math.cos(angle));
+   const across=Math.abs(dx*Math.sin(angle));
 
-    if(obstacle.type==="gate") {
-      x=obstacle.root.position.x+
-        obstacle.root.getChildren()[0].position.x;
-    }
-
-    const dx=Math.abs(player.position.x-x);
-
-    let collided=false;
-
-    if(obstacle.type==="spinner") {
-      const arm=obstacle.root.getChildMeshes().find(
-        m=>m.name==="spinnerArm"
-      );
-
-      if(arm) {
-        const angle=arm.rotation.y;
-        const localX=player.position.x-obstacle.root.position.x;
-        const localZ=player.position.z-z;
-
-        const along=Math.abs(
-          localX*Math.cos(angle)+localZ*Math.sin(angle)
-        );
-
-        const across=Math.abs(
-          -localX*Math.sin(angle)+localZ*Math.cos(angle)
-        );
-
-        collided=along<3.2&&across<0.85&&
-          player.position.y<2.5;
-      }
-    }
-    else if(obstacle.type==="swing") {
-      collided=dx<3.2&&player.position.y<3.7;
-    }
-    else if(obstacle.type==="gate"||obstacle.type==="wall") {
-      collided=dx<1.9&&player.position.y<3.1;
-    }
-    else if(obstacle.type==="jumpBarrier") {
-      collided=dx<2.5&&player.position.y<1.8;
-    }
-
-    if(collided) {
-      hitObstacle();
-      break;
-    }
+   hit=along<o.radius&&across<.9&&player.position.y<1.9;
   }
+
+  if(o.type==="gate"){
+   const dx=Math.abs(player.position.x-o.root.position.x);
+   hit=dx<1.7&&player.position.y<1.8;
+  }
+
+  if(o.type==="barrier"){
+   const dx=Math.abs(player.position.x-o.root.position.x);
+   hit=dx<2.7&&player.position.y<1.25;
+  }
+
+  if(hit){
+   hitObstacle();
+   break;
+  }
+ }
 }
 
-// ==========================================
-// 10. ANIMATION
-// ==========================================
+// ======================================
+// 11. RECOVERY
+// ======================================
 
-let runAnimation=0;
-
-function animatePlayer(dt) {
-  runAnimation+=dt*(speed*0.55);
-
-  if(grounded) {
-    const swing=Math.sin(runAnimation)*0.65;
-
-    legs[0].rotation.x=swing;
-    legs[1].rotation.x=-swing;
-
-    arms[0].rotation.x=-swing*0.8;
-    arms[1].rotation.x=swing*0.8;
-
-    body.position.y=1.25+Math.abs(swing)*0.06;
-  }
-  else {
-    legs[0].rotation.x=-0.5;
-    legs[1].rotation.x=0.5;
-    arms[0].rotation.x=-0.8;
-    arms[1].rotation.x=-0.8;
-    body.position.y=1.25;
-  }
-
-  // Brief flashing during recovery.
-  if(invincible>0) {
-    body.visibility=Math.floor(invincible*10)%2===0?0.4:1;
-  } else {
-    body.visibility=1;
-  }
+function recoverPlayer(){
+ player.position.set(0,0,checkpointZ);
+ velocityY=0;
+ grounded=true;
+ jumpCount=0;
+ speed=8;
+ invincible=2;
+ showMessage("CHECKPOINT!",1000);
 }
 
-function animateWorld(dt) {
-  for(const obj of movingObjects) {
-    if(obj.type==="spinner"||obj.type==="swing") {
-      obj.root.rotation.y+=dt*obj.speed;
-    }
+// ======================================
+// 12. ANIMATION
+// ======================================
 
-    if(obj.type==="gate") {
-      const t=elapsed*obj.speed+obj.phase;
-      obj.root.position.x=obj.center+Math.sin(t)*obj.range;
-    }
-  }
+function animatePlayer(dt){
+ const animSpeed=sprinting?1.6:1;
+ animationTime+=dt*speed*.55*animSpeed;
 
-  ferrisWheels.forEach((wheel,i)=>{
-    wheel.rotation.z+=dt*(i%2===0?0.15:-0.12);
-  });
+ if(grounded){
+  const swing=Math.sin(animationTime)*.65;
+  legs[0].rotation.x=swing;
+  legs[1].rotation.x=-swing;
+  arms[0].rotation.x=-swing*.8;
+  arms[1].rotation.x=swing*.8;
+  body.position.y=1.25+Math.abs(swing)*.05;
+ }else{
+  legs[0].rotation.x=-.5;
+  legs[1].rotation.x=.5;
+  arms[0].rotation.x=-.8;
+  arms[1].rotation.x=-.8;
+  body.position.y=1.25;
+ }
+
+ // 좌우 이동 시 몸만 살짝 기울임.
+ // 플레이어 전체와 카메라는 회전하지 않음.
+ body.rotation.z=-moveInput*.08;
+ arms[0].rotation.z=-moveInput*.08;
+ arms[1].rotation.z=-moveInput*.08;
+
+ body.visibility=invincible>0&&
+  Math.floor(invincible*10)%2===0?.4:1;
 }
 
-// ==========================================
-// 11. UI
-// ==========================================
+function animateWorld(dt){
+ for(const obj of movingObjects){
+  if(obj.type==="spinner"||obj.type==="swing"){
+   obj.root.rotation.y+=dt*obj.speed;
+  }
 
-function formatTime(t) {
-  const min=Math.floor(t/60);
-  const sec=Math.floor(t%60);
-  const cent=Math.floor((t%1)*100);
+  if(obj.type==="gate"){
+   const t=elapsed*obj.speed+obj.phase;
+   obj.root.position.x=obj.center+Math.sin(t)*obj.range;
+  }
+ }
 
-  return String(min).padStart(2,"0")+":"+
-    String(sec).padStart(2,"0")+"."+
-    String(cent).padStart(2,"0");
+ wheels.forEach((w,i)=>{
+  w.rotation.z+=dt*(i%2===0?.15:-.12);
+ });
 }
 
-function updateUI() {
-  const distance=Math.max(0,Math.floor(player.position.z));
+// ======================================
+// 13. UI
+// ======================================
 
-  document.getElementById("distance").textContent=
-    "DISTANCE : "+distance+"m";
-
-  document.getElementById("timer").textContent=
-    formatTime(elapsed);
-
-  document.getElementById("speed").textContent=
-    "SPEED : "+Math.round(speed*3.6);
-
-  document.getElementById("progress").style.width=
-    Math.min(100,distance/FINISH_Z*100)+"%";
+function formatTime(t){
+ const min=Math.floor(t/60);
+ const sec=Math.floor(t%60);
+ const cent=Math.floor(t%1*100);
+ return String(min).padStart(2,"0")+":"+
+  String(sec).padStart(2,"0")+"."+
+  String(cent).padStart(2,"0");
 }
 
-// ==========================================
-// 12. MAIN GAME LOOP
-// ==========================================
+function updateUI(){
+ const distance=Math.max(0,Math.floor(player.position.z));
 
-function gameUpdate(dt) {
-  if(!running||paused||finished)return;
+ document.getElementById("distance").textContent=
+  "DISTANCE : "+distance+"m";
 
-  elapsed+=dt;
+ document.getElementById("timer").textContent=formatTime(elapsed);
 
-  if(hitCooldown>0)hitCooldown-=dt;
-  if(invincible>0)invincible-=dt;
+ document.getElementById("speed").textContent=
+  "SPEED : "+Math.round(speed*3.6);
 
-  updateInput();
-  animateWorld(dt);
-
-  // Forward movement
-  if(boostTime>0) {
-    boostTime-=dt;
-    speed=Math.min(maxSpeed+10,speed+dt*16);
-  } else {
-    speed+=((baseSpeed-speed)*dt*1.4);
-    speed=Math.min(speed,maxSpeed);
-  }
-
-  player.position.z+=speed*dt;
-
-  // Side movement
-  const sideSpeed=10.5;
-  player.position.x+=moveInput*sideSpeed*dt;
-
-  // Smoothly limit movement to the track.
-  player.position.x=Math.max(
-    -5.8,
-    Math.min(5.8,player.position.x)
-  );
-
-  // Gravity and jump
-  if(!grounded) {
-    velocityY-=gravity*dt;
-    player.position.y+=velocityY*dt;
-
-    if(player.position.y<=0) {
-      player.position.y=0;
-      velocityY=0;
-      grounded=true;
-      jumpCount=0;
-    }
-  }
-
-  // Rotation according to direction
-  player.rotation.y=moveInput*0.18;
-
-  // Slight camera movement
-  camera.heightOffset=4.5+player.position.y*0.2;
-
-  animatePlayer(dt);
-  checkCollisions();
-
-  // Boost pad detection
-  for(const pad of boostPads) {
-    if(pad.used)continue;
-
-    const dz=Math.abs(player.position.z-pad.mesh.position.z);
-    const dx=Math.abs(player.position.x-pad.mesh.position.x);
-
-    if(dz<2&&dx<2&&player.position.y<1) {
-      pad.used=true;
-      boostTime=2.4;
-      pad.mesh.material=materials.dark;
-      showMessage("🚀 SPEED BOOST!",800);
-    }
-  }
-
-  // Checkpoint activation
-  for(const cp of checkpoints) {
-    if(!cp.activated&&player.position.z>=cp.z) {
-      cp.activated=true;
-      checkpointZ=cp.z;
-      cp.mesh.material=materials.green;
-      showMessage("CHECKPOINT SAVED!",900);
-    }
-  }
-
-  // Fall detection
-  if(player.position.y < -5) {
-    recoverPlayer();
-  }
-
-  // Finish
-  if(player.position.z>=FINISH_Z) {
-    finishGame();
-  }
-
-  updateUI();
+ document.getElementById("progress").style.width=
+  Math.min(100,distance/FINISH_Z*100)+"%";
 }
 
-// ==========================================
-// 13. GAME FLOW
-// ==========================================
+// ======================================
+// 14. MAIN LOOP
+// ======================================
 
-function startGame() {
-  running=true;
-  paused=false;
-  finished=false;
+function gameUpdate(dt){
+ if(!running||paused||finished)return;
 
-  elapsed=0;
-  speed=baseSpeed;
-  boostTime=0;
+ elapsed+=dt;
 
-  velocityY=0;
-  grounded=true;
-  jumpCount=0;
+ if(hitCooldown>0)hitCooldown=Math.max(0,hitCooldown-dt);
+ if(invincible>0)invincible=Math.max(0,invincible-dt);
 
-  checkpointZ=0;
-  invincible=0;
-  hitCooldown=0;
+ updateInput();
+ updateStamina(dt);
+ animateWorld(dt);
 
-  player.position.set(0,0,0);
-  player.rotation.set(0,0,0);
+ // 기본 달리기 속도와 스태미나 달리기 속도
+ let targetSpeed=sprinting?SPRINT_SPEED:baseSpeed;
 
-  for(const pad of boostPads) {
-    pad.used=false;
-    pad.mesh.material=mat(
-      "resetGlow"+Math.random(),
-      "#00ffcc","#00ffcc"
-    );
+ if(boostTime>0){
+  boostTime-=dt;
+  targetSpeed+=8;
+ }
+
+ speed+=(targetSpeed-speed)*Math.min(1,dt*4);
+ speed=Math.min(speed,30);
+
+ // Forward movement
+ player.position.z+=speed*dt;
+
+ // Side movement: 고정된 카메라 기준 좌우 이동
+ player.position.x+=moveInput*10.5*dt;
+ player.position.x=Math.max(-5.8,Math.min(5.8,player.position.x));
+
+ // Jump physics
+ if(!grounded){
+  velocityY-=19*dt;
+  player.position.y+=velocityY*dt;
+
+  if(player.position.y<=0){
+   player.position.y=0;
+   velocityY=0;
+   grounded=true;
+   jumpCount=0;
   }
+ }
 
-  for(const cp of checkpoints) {
-    cp.activated=false;
-    cp.mesh.material=materials.gold;
+ // 캐릭터 방향은 항상 전방 유지
+ player.rotation.y=0;
+
+ // 카메라 높이는 일정하게 유지
+ camera.heightOffset=4.5;
+ camera.radius=12;
+ camera.rotationOffset=180;
+
+ animatePlayer(dt);
+ checkCollisions();
+
+ // Boost pads
+ for(const pad of boostPads){
+  if(pad.used)continue;
+
+  const dz=Math.abs(player.position.z-pad.mesh.position.z);
+  const dx=Math.abs(player.position.x-pad.mesh.position.x);
+
+  if(dz<2&&dx<2&&player.position.y<1){
+   pad.used=true;
+   pad.mesh.material=M.dark;
+   boostTime=2.4;
+   showMessage("🚀 SPEED BOOST!");
   }
+ }
 
-  document.getElementById("overlay").style.display="none";
-  document.getElementById("centerMessage").style.opacity=0;
+ // Checkpoints
+ for(const cp of checkpoints){
+  if(!cp.activated&&player.position.z>=cp.z){
+   cp.activated=true;
+   checkpointZ=cp.z;
+   cp.mesh.material=M.green;
+   showMessage("CHECKPOINT SAVED!");
+  }
+ }
 
-  updateUI();
+ if(player.position.y<-5)recoverPlayer();
+
+ if(player.position.z>=FINISH_Z)finishGame();
+
+ updateUI();
 }
 
-function finishGame() {
-  running=false;
-  finished=true;
+// ======================================
+// 15. GAME FLOW
+// ======================================
 
-  document.getElementById("overlay").style.display="flex";
+const menu=document.getElementById("menu");
+const originalMenu=menu.innerHTML;
 
-  document.querySelector(".menu").innerHTML=`
-    <h1>FINISH!</h1>
-    <p>
-      🏆 결승선 도착!<br>
-      정말 잘 달렸어요!
-    </p>
-    <div style="
-      font-size:30px;
-      font-weight:1000;
-      color:#ffe66d;
-      margin:20px 0;
-    ">
-      ${formatTime(elapsed)}
-    </div>
-    <button class="mainBtn" id="restartBtn">
-      PLAY AGAIN
-    </button>
-    <p class="small">DREAM RUNNER · AMUSEMENT PARK</p>
-  `;
+function startGame(){
+ running=true;
+ paused=false;
+ finished=false;
 
-  document.getElementById("restartBtn").onclick=()=>{
-    document.querySelector(".menu").innerHTML=originalMenu;
-    document.getElementById("startBtn").onclick=startGame;
-    startGame();
-  };
+ elapsed=0;
+ speed=baseSpeed;
+ boostTime=0;
+ stamina=100;
+ runHeld=false;
+ sprinting=false;
+
+ velocityY=0;
+ grounded=true;
+ jumpCount=0;
+
+ checkpointZ=0;
+ invincible=0;
+ hitCooldown=0;
+
+ player.position.set(0,0,0);
+ player.rotation.set(0,0,0);
+
+ for(const p of boostPads){
+  p.used=false;
+  p.mesh.material=M.green;
+ }
+
+ for(const cp of checkpoints){
+  cp.activated=false;
+  cp.mesh.material=M.gold;
+ }
+
+ document.getElementById("overlay").style.display="none";
+ document.getElementById("pauseBtn").textContent="Ⅱ PAUSE";
+ updateUI();
 }
 
-function togglePause() {
-  if(!running||finished)return;
+function finishGame(){
+ running=false;
+ finished=true;
+ runHeld=false;
 
-  paused=!paused;
+ document.getElementById("overlay").style.display="flex";
 
-  document.getElementById("pauseBtn").textContent=
-    paused?"▶ RESUME":"Ⅱ PAUSE";
+ menu.innerHTML=`
+  <h1>FINISH!</h1>
+  <p>🏆 결승선 도착!<br>정말 잘 달렸어요!</p>
+  <div style="font-size:32px;font-weight:1000;color:#ffe66d;margin:20px">
+   ${formatTime(elapsed)}
+  </div>
+  <button class="mainBtn" id="restartBtn">PLAY AGAIN</button>
+  <p class="small">DREAM RUNNER · AMUSEMENT PARK</p>
+ `;
 
-  showMessage(paused?"PAUSED":"RESUME",500);
+ document.getElementById("restartBtn").onclick=()=>{
+  menu.innerHTML=originalMenu;
+  document.getElementById("startBtn").onclick=startGame;
+  startGame();
+ };
 }
 
-document.getElementById("pauseBtn").onclick=togglePause;
+function togglePause(){
+ if(!running||finished)return;
+
+ paused=!paused;
+ runHeld=false;
+
+ document.getElementById("pauseBtn").textContent=
+  paused?"▶ RESUME":"Ⅱ PAUSE";
+
+ showMessage(paused?"PAUSED":"RESUME");
+}
+
 document.getElementById("startBtn").onclick=startGame;
+document.getElementById("pauseBtn").onclick=togglePause;
 
-const originalMenu=document.querySelector(".menu").innerHTML;
+// ======================================
+// 16. RENDER LOOP
+// ======================================
 
-// ==========================================
-// 14. RENDER
-// ==========================================
+let lastTime=performance.now();
 
 engine.runRenderLoop(()=>{
-  const now=performance.now();
-  let dt=(now-lastTime)/1000;
-  lastTime=now;
+ const now=performance.now();
+ const dt=Math.min((now-lastTime)/1000,.05);
+ lastTime=now;
 
-  dt=Math.min(dt,0.05);
-
-  gameUpdate(dt);
-  scene.render();
+ gameUpdate(dt);
+ scene.render();
 });
 
-window.addEventListener("resize",()=>{
-  engine.resize();
-});
+window.addEventListener("resize",()=>engine.resize());
 
-// Prevent accidental scrolling
 document.addEventListener("contextmenu",e=>e.preventDefault());
 
 </script>
