@@ -10,17 +10,17 @@ h1{margin:0 0 4px;font-size:1.5rem}p{margin:0 0 10px;color:var(--muted)}
 #stage{position:relative;width:100%;aspect-ratio:16/9;border-radius:12px;overflow:hidden;background:#0d1424;container-type:size}
 canvas{display:block;width:100%;height:100%}
 #stage,#stage *{touch-action:none;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
-#stick{position:absolute;left:6cqh;bottom:5cqh;width:38cqh;height:38cqh;border-radius:50%;background:#16213a66;border:2px solid #ffffffaa}
+#stick{position:absolute;left:6cqh;bottom:5cqh;width:min(38cqh,23cqw);height:min(38cqh,23cqw);border-radius:50%;background:#16213a66;border:2px solid #ffffffaa}
 #stick i{position:absolute;left:28%;top:28%;width:44%;height:44%;border-radius:50%;background:#ffffffdd;box-shadow:0 2px 8px #0006;pointer-events:none}
-#pad{position:absolute;right:5cqh;bottom:4cqh;display:grid;grid-template-columns:18cqh 23cqh;gap:3cqh;align-items:end;justify-items:center}
-#pad button{width:18cqh;height:18cqh;padding:0;border-radius:50%;font-size:max(9px,3.9cqh);opacity:.92}
-#pad #jump{width:23cqh;height:23cqh;font-size:max(11px,5cqh);background:#5ee6a0;color:#16213a}
+#pad{position:absolute;right:5cqh;bottom:4cqh;display:grid;grid-template-columns:min(18cqh,11cqw) min(23cqh,14cqw);gap:min(3cqh,2cqw);align-items:end;justify-items:center}
+#pad button{width:min(18cqh,11cqw);height:min(18cqh,11cqw);padding:0;border-radius:50%;font-size:max(9px,3.9cqh);opacity:.92}
+#pad #jump{width:min(23cqh,14cqw);height:min(23cqh,14cqw);font-size:max(11px,5cqh);background:#5ee6a0;color:#16213a}
 #full{position:absolute;left:10px;top:40%;padding:6px 10px;font-size:max(10px,3.2cqh);border-radius:8px;opacity:.85}
-#multi{position:absolute;left:50%;top:14%;transform:translateX(-50%);padding:8px 16px;white-space:nowrap}
+#multi{position:absolute;left:50%;top:22%;transform:translateX(-50%);padding:8px 16px;white-space:nowrap}
 #play{width:100%;margin-top:8px;padding:14px 0;background:#5ee6a0;color:#16213a}
 body.full{overflow:hidden}
 body.full #stage{position:fixed;left:0;top:0;width:100vw;height:100vh;height:100dvh;aspect-ratio:auto;border-radius:0;z-index:50}
-@media (orientation:portrait){body.full #stage{width:100vh;width:100dvh;height:100vw;transform-origin:0 0;transform:translateX(100vw) rotate(90deg)}}
+@media (orientation:portrait) and (pointer:coarse){body.full #stage{width:100vh;width:100dvh;height:100vw;transform-origin:0 0;transform:translateX(100vw) rotate(90deg)}}
 button{padding:20px 0;font:700 .95rem system-ui;border:0;border-radius:12px;background:var(--fg);color:var(--bg);touch-action:none;user-select:none;-webkit-user-select:none}
 #dash{background:var(--accent)}.panel{background:#223052;border-radius:12px;padding:14px;margin-top:12px;display:grid;gap:10px;min-width:0}
 .panel h2{margin:0;font-size:1.05rem}.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.row[hidden]{display:none}
@@ -31,7 +31,7 @@ button:disabled{opacity:.55}button:focus-visible{outline:3px solid #6ee7ff}
 </style>
 </head><body>
 <main>
-<h1>콩콩 3D 경주</h1>
+<h1>콩콩 3D 경주 <small style="font-size:.8rem;opacity:.6">v34</small></h1>
 <section class="panel" id="roompanel" style="margin:0 0 10px"><div class="row" id="outroom"><button id="mk">방 만들기</button><input id="code" maxlength="4" aria-label="방 코드" placeholder="방 코드 4자리" autocapitalize="characters" autocomplete="off"><button id="join">입장</button></div>
 <div class="row" id="inroom" hidden><p id="roomname"></p><button id="leave">방 나가기</button></div>
 <div class="row" id="rooms"></div><p id="members"></p><p id="roommsg"></p></section>
@@ -50,7 +50,7 @@ button:disabled{opacity:.55}button:focus-visible{outline:3px solid #6ee7ff}
 <script>
 const c=document.getElementById('c'),x=c.getContext('2d'),$=i=>document.getElementById(i);
 const VH=540;let W=960;
-function fit(){const el=$('stage'),a=el.clientWidth/el.clientHeight||16/9;W=Math.round(Math.max(800,Math.min(1170,VH*a)));c.width=W*2;c.height=VH*2;x.setTransform(2,0,0,2,0,0)}
+function fit(){const el=$('stage'),a=el.clientWidth/el.clientHeight||16/9;W=Math.round(Math.max(720,Math.min(1600,VH*a)));c.width=W*2;c.height=VH*2;x.setTransform(2,0,0,2,0,0)}
 const TIRED=1.5,FLIP=.55,END=2000,LX=[-6,-3,0,3,6],F=400,HZ=175,CAM=6.4,BACK=10.5,K=.72;
 // 코스: [시작 거리, 꺾는 각도(라디안, +는 오른쪽)]
 const TURNS=[[130,1],[290,-1.2],[420,-.9],[560,1.2],[690,1],[800,-1.3],[930,-.8],[1050,1.1],[1230,-1],[1360,1.2],[1500,.9],[1650,-1.2],[1760,-1],[1900,1]];
@@ -293,17 +293,19 @@ const rb=$('dash');
 rb.onpointerdown=e=>{e.preventDefault();rb.setPointerCapture(e.pointerId);run(true)};
 rb.onpointerup=rb.onpointercancel=rb.onlostpointercapture=()=>run(false);
 // 가로 전체화면 (세로로 든 폰에서는 화면을 90도 돌려서 보여줌)
-const rotated=()=>document.body.classList.contains('full')&&matchMedia('(orientation:portrait)').matches;
+const rotated=()=>document.body.classList.contains('full')&&matchMedia('(orientation:portrait) and (pointer:coarse)').matches;
 function setFull(on){
-  document.body.classList.toggle('full',on);$('full').textContent=on?'나가기':'전체화면';
+  document.body.classList.toggle('full',on);$('full').textContent=on?'메뉴':'전체화면';
   try{
-    if(on&&!document.fullscreenElement)document.documentElement.requestFullscreen?.().then(()=>screen.orientation?.lock?.('landscape')).catch(()=>{});
+    if(on&&!document.fullscreenElement)document.documentElement.requestFullscreen?.()?.then(()=>screen.orientation?.lock?.('landscape')).catch(()=>{});
     if(!on&&document.fullscreenElement)document.exitFullscreen().catch(()=>{});
   }catch(e){}
   fit();setTimeout(fit,300);
 }
 $('full').onpointerup=()=>setFull(!document.body.classList.contains('full'));
 $('play').onclick=()=>setFull(true);
+// 터치는 손을 뗄 때만 브라우저 전체화면(주소창 숨김)을 허용함
+$('stage').addEventListener('pointerup',e=>{if(e.pointerType!=='mouse'&&document.body.classList.contains('full')&&!document.fullscreenElement)setFull(true)});
 addEventListener('resize',fit);
 // 조이스틱
 const stick=$('stick'),knob=stick.firstElementChild;let stickId=null;
@@ -656,9 +658,9 @@ function draw(){
   text((1+rs.filter(r=>r!==me&&r.d>me.d).length)+'위',W/2,28,20);
   text(time.toFixed(1)+'초',W-16,28,18,'right');
   x.fillStyle='#ffffff33';x.fillRect(16,42,W-32,12);x.fillStyle=gauge<12?'#ff6b6b':'#5ee6a0';x.fillRect(16,42,(W-32)*gauge/100,12);x.fillStyle='#fff';text('기력 '+Math.floor(gauge),W/2,53,11);
-  x.fillStyle='#16213acc';x.fillRect(W/2-185,488,370,44);
-  text(fury?'분노 폭발!':'분노스택',W/2-172,516,17,'left');
-  for(let i=0;i<5;i++){const on=fury?i<Math.ceil(fury/3*5):i<rage;x.fillStyle=on?'#ff4b2b':'#ffffff33';x.fillRect(W/2-72+i*49,498,45,24)}
+  x.fillStyle='#16213acc';x.fillRect(W/2-185,72,370,38);
+  text(fury?'분노 폭발!':'분노스택',W/2-172,97,17,'left');
+  for(let i=0;i<5;i++){const on=fury?i<Math.ceil(fury/3*5):i<rage;x.fillStyle=on?'#ff4b2b':'#ffffff33';x.fillRect(W/2-72+i*49,80,45,22)}
   minimap();
   if(flash){x.globalAlpha=flash;x.fillStyle='#b2f2bb';x.fillRect(0,0,W,VH);x.globalAlpha=1;text('지름길 성공!',W/2,230,40)}
   const near=CORNERS.find(([c])=>c>me.d&&c-me.d<40);
@@ -685,7 +687,7 @@ function draw(){
   x.fillStyle='#16213add';x.fillRect(W-114,74,104,116);x.strokeStyle=item?ITEMS[item][1]:'#fff8';x.lineWidth=item?5:2;x.strokeRect(W-114,74,104,116);
   x.textAlign='center';
   if(item){x.fillStyle='#fff';x.beginPath();x.arc(W-62,116,32,0,7);x.fill();icon(item,W-62,116,32);x.fillStyle='#fff';x.font='800 18px system-ui';x.fillText(ITEMS[item][0],W-62,168);x.font='700 12px system-ui';x.fillText('X로 사용',W-62,183)}
-  else{x.fillStyle='#a9b5d6';x.font='700 14px system-ui';x.fillText('아이템 없음',W-62,137)}
+  else{x.fillStyle='#a9b5d6';x.font='700 14px system-ui';x.fillText('아이템 없음',W-62,137);x.font='700 11px system-ui';x.fillText('v34',W-62,182)}
   if(shield&&state==='play'){x.fillStyle='#a5d8ff';x.font='700 14px system-ui';x.fillText('방패 '+Math.ceil(shield)+'초',W-62,208)}
   const ib=$('item'),label=item?ITEMS[item][0]+' 사용':'아이템';if(ib.textContent!==label){ib.textContent=label;ib.style.background=item?ITEMS[item][1]:''}
   if(state==='play'&&count<=0&&time<8&&!me.mom&&!me.glide)text('조이스틱을 위로 밀면 앞으로 가요',W/2,466,22);
@@ -715,7 +717,7 @@ function fx(dt){if(dt>0)for(const r of rs){
 }
   msgT=Math.max(0,msgT-dt);flash=Math.max(0,flash-dt);shake=Math.max(0,shake-dt);for(const p of parts){p.life-=dt;p.vh-=18*dt;p.h=Math.max(0,p.h+p.vh*dt);p.px+=p.vx*dt;p.d+=p.vd*dt}parts=parts.filter(p=>p.life>0)}
 function loop(n){const dt=Math.min(.033,(n-last)/1000||0);last=n;const was=state;if(state==='play')update(dt);if(was==='play'&&state==='over')record();net(dt);fx(dt);draw();requestAnimationFrame(loop)}
-reset();fit();requestAnimationFrame(loop);
+reset();fit();setFull(true);requestAnimationFrame(loop);
 </script>
 
 </body></html>
