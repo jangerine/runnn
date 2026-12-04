@@ -31,7 +31,7 @@ button:disabled{opacity:.55}button:focus-visible{outline:3px solid #6ee7ff}
 </style>
 </head><body>
 <main>
-<h1>콩콩 3D 경주 <small style="font-size:.8rem;opacity:.6">v38</small></h1>
+<h1>콩콩 3D 경주 <small style="font-size:.8rem;opacity:.6">v39</small></h1>
 <section class="panel" id="roompanel" style="margin:0 0 10px"><div class="row" id="outroom"><button id="mk">방 만들기</button><input id="code" maxlength="4" aria-label="방 코드" placeholder="방 코드 4자리" autocapitalize="characters" autocomplete="off"><button id="join">입장</button></div>
 <div class="row" id="inroom" hidden><p id="roomname"></p><button id="leave">방 나가기</button></div>
 <div class="row" id="rooms"></div><p id="members"></p><p id="roommsg"></p></section>
@@ -80,7 +80,8 @@ const swirl=r=>r&&r.glide?Math.max(0,Math.min(1,1-r.h/DROP))*Math.PI*2*SPINS:0;
 function setCam(d){YAW=(H(d-5)+H(d-1)+H(d+3)+H(d+7))/4;const[a,b]=pose(d);CX=a-Math.sin(YAW)*BACK+Math.cos(YAW)*camx;CZ=b-Math.cos(YAW)*BACK-Math.sin(YAW)*camx}
 const DROPS=[240,520,900,1420],DROP=26;
 const PACE=.76;                                  // 전체 속도 배율
-const LIFTS=[1100,1528],LIFT=14,PAD=5;           // 위로 올라가는 엘리베이터
+const LIFTS=[1100,1528],LIFT=14,PAD=5;           // 밧줄을 타고 올라가는 절벽
+const GRIP=1.45,SLIP=1.8;                        // 한 번 누를 때 올라가는 높이, 안 누르면 미끄러지는 속도
 // 오르막·내리막 [시작, 끝, 높이]. 낭떠러지·지름길 앞뒤는 평지
 const HILLS=[[166,232,6],[270,440,11],[740,880,12],[930,1016,8],[1330,1414,9],[1440,1500,8],[1840,1990,12]];
 const hillMain=d=>{for(const[a,b,h]of HILLS)if(d>a&&d<b){const v=Math.sin((d-a)/(b-a)*Math.PI);return h*v*v}return 0};
@@ -175,7 +176,16 @@ function beep(f,t=.12,type='square',to=f){
   try{ac=ac||new AudioContext();const o=ac.createOscillator(),g=ac.createGain(),n=ac.currentTime;o.type=type;o.frequency.setValueAtTime(f,n);o.frequency.exponentialRampToValueAtTime(to,n+t);g.gain.setValueAtTime(.08,n);g.gain.exponentialRampToValueAtTime(.001,n+t);o.connect(g).connect(ac.destination);o.start();o.stop(n+t)}catch(e){}
 }
 function burst(px,h,d,col,n){for(let i=0;i<n;i++)parts.push({px,h,d,vx:(Math.random()-.5)*7,vh:2+Math.random()*7,vd:18+Math.random()*14,life:.4+Math.random()*.5,col,r:.07+Math.random()*.14})}
-function jump(r){if(count<=0&&r.jumps<2&&!r.stun&&!r.fall&&!r.glide){if(r===rs[2]){beep(300,.15,'square',620)}r.v=r.jumps?7:9;if(r.jumps)r.flip=FLIP;r.jumps++}}
+const ropeAt=r=>LIFTS.find(a=>r.d>a-PAD&&r.d<a);
+// 밧줄 타기: 누를 때마다 한 칸씩 올라감
+function climb(r,a){
+  if(!r.up){r.rx=LX[laneOf(r.px)];r.up=r.h;r.h=0;r.v=0;r.jumps=0;r.flip=0;r.d=a-.8;r.vel=0;r.vx=0;r.mom=0;r.skip=null}
+  r.up+=GRIP;r.hand=!r.hand;
+  if(r===rs[2]){beep(260+r.up*30,.08,'triangle',340+r.up*34);burst(r.px,r.up+1.6,r.d+.2,'#e9c49a',3)}
+  if(r.up>=LIFT){r.up=0;r.d=a+.8;r.h=.9;r.v=5;r.jumps=1;r.vel=8;if(r===rs[2]){beep(600,.35,'sine',1500);msg='올라왔어요!';msgT=1}}
+}
+function jump(r){const a=ropeAt(r);if(a!==undefined&&count<=0&&!r.fall&&!r.glide&&!r.cave){if(!r.stun)climb(r,a);return}
+  if(count<=0&&r.jumps<2&&!r.stun&&!r.fall&&!r.glide){if(r===rs[2]){beep(300,.15,'square',620)}r.v=r.jumps?7:9;if(r.jumps)r.flip=FLIP;r.jumps++}}
 const COLORS=['#4fd1ab','#a78bfa','#fb923c','#4dabf7','#f783ac','#ffd43b'],SLOTS=[0,1,3,4];
 const uid=()=>Math.random().toString(36).slice(2,9);
 const profile={nick:'콩'+(10+Math.floor(Math.random()*90)),color:Math.floor(Math.random()*COLORS.length),races:0,wins:0,best:0};
@@ -318,17 +328,18 @@ function press(){
   reset();rs[2].col=COLORS[profile.color];state='play';
   if(matchMedia('(pointer:coarse)').matches)setFull(true);
 }
-function dive(){const m=rs[2];if(state==='play'&&count<=0&&m.glide){m.dive=Math.min(18,m.dive+4.5);beep(500+m.dive*30,.07,'triangle',200)}}
+function dive(){const m=rs[2];if(state==='play'&&count<=0&&m.glide){m.dive=Math.min(18,m.dive+5);beep(500+m.dive*30,.07,'triangle',200)}}
 function run(on){runKey=on;hold=on&&state==='play'}
 function walk(on){if(on&&state!=='play')press();fwd=on}
 function retreat(on){rev=on}
+const down=new Set();   // 누르고 있는 키: 꾹 눌러도 한 번, 연타해야 여러 번
 addEventListener('keydown',e=>{
   if(e.target.tagName==='INPUT')return;
   const k={Space:press,ArrowUp:()=>walk(true),KeyW:()=>walk(true),ArrowDown:()=>retreat(true),KeyS:()=>retreat(true),ArrowLeft:()=>lt=true,ArrowRight:()=>rt=true,KeyA:()=>lt=true,KeyD:()=>rt=true,KeyZ:dive,KeyX:useItem,ShiftLeft:()=>run(true),ShiftRight:()=>run(true)}[e.code];
-  if(k){e.preventDefault();if(!e.repeat)k()}
+  if(k){e.preventDefault();if(!e.repeat&&!down.has(e.code)){down.add(e.code);k()}}
 });
 addEventListener('keyup',e=>{
-  const c=e.code;if(c.startsWith('Shift'))run(false);
+  const c=e.code;down.delete(c);if(c.startsWith('Shift'))run(false);
   if(c==='ArrowUp'||c==='KeyW')walk(false);if(c==='ArrowDown'||c==='KeyS')retreat(false);
   if(c==='ArrowLeft'||c==='KeyA')lt=false;if(c==='ArrowRight'||c==='KeyD')rt=false;
 });
@@ -363,7 +374,7 @@ function centre(){stickId=null;joy.x=joy.y=0;knob.style.transform=''}
 stick.onpointerdown=e=>{e.preventDefault();if(stickId!==null)return;stickId=e.pointerId;stick.setPointerCapture(e.pointerId);tilt(e)};
 stick.onpointermove=e=>{if(e.pointerId===stickId)tilt(e)};
 stick.onpointerup=stick.onpointercancel=stick.onlostpointercapture=e=>{if(e.pointerId===stickId)centre()};
-addEventListener('blur',()=>{run(false);walk(false);retreat(false);lt=rt=false;centre()});
+addEventListener('blur',()=>{down.clear();run(false);walk(false);retreat(false);lt=rt=false;centre()});
 // 두 손가락으로 같이 누를 때 브라우저의 확대·길게 누르기 동작이 끼어들지 않게 막음
 for(const t of['touchstart','touchmove','touchend','contextmenu','selectstart'])$('stage').addEventListener(t,e=>e.preventDefault(),{passive:false});
 // 캐릭터끼리 부딪히기. 다른 기기의 캐릭터는 그쪽에서 처리하므로 여기서는 내 쪽만 밀림
@@ -403,6 +414,19 @@ function bump(dt){
   }
 }
 // 속도 바꾸기. 가던 방향의 반대를 누르면 일정한 힘으로만 줄어들어 미끄러짐
+const EDGES=[[-7.5,-4.5],[-4.5,-1.5],[-1.5,1.5],[1.5,4.5],[4.5,7.5]];
+function plunge(r,hole){r.fall=1.4;r.hole=hole;r.fv=.5;r.spin=0;r.stun=0;r.boost=0;r.turbo=0;r.flip=0;r.skid=false;burst(r.px,.1,r.d,'#f3d9c4',8);if(r===rs[2]){shake=.2;beep(500,.9,'sine',60)}}
+const within=(v,lo,hi)=>lo>hi?(lo+hi)/2:Math.max(lo,Math.min(hi,v));
+function tumble(r,dt){
+  const o=r.hole,k=Math.min(1,dt*14);r.fv+=17*dt;
+  if(o.plank!==undefined){const q=plankX(o.plank);if(o.side>0){o.l=q+PLANK;o.r=Math.max(7.55,o.l+1)}else{o.r=q-PLANK;o.l=Math.min(-7.55,o.r-1)}}   // 다리 발판은 계속 움직임
+  r.h-=r.fv*dt;r.spin+=dt*(2+r.fv*.25);
+  r.vel*=Math.exp(-2.5*dt);r.vx*=Math.exp(-4*dt);
+  if(o.edge){const s=r.cave.s,m=skyX(r.cave.q,s),w=skyW(r.cave.q,s);o.l=o.edge>0?m+w+.2:m-w-3;o.r=o.edge>0?m+w+3:m-w-.2}
+  r.px+=r.vx*dt;r.px+=(within(r.px,o.l+.55,o.r-.55)-r.px)*k;
+  const at=r.cave?r.cave.s:r.d;let to=at+r.vel*PACE*dt;to+=(within(to,o.a+.7,o.b-.7)-to)*k;
+  if(r.cave){r.cave.s=to;r.d=r.cave.q.at+to/r.cave.q.len*(r.cave.q.to-r.cave.q.at)}else r.d=to;
+}
 function drift(r,goal,rate,dt){
   r.skid=r===rs[2]&&!r.stun&&goal*r.vel<0&&Math.abs(r.vel)>4;
   if(r===rs[2]&&!r.stun&&goal*r.vel<0&&Math.abs(r.vel)>.5)r.vel+=Math.sign(goal)*Math.min(Math.abs(r.vel),(r.h?8:26)*dt);
@@ -418,7 +442,7 @@ function update(dt){
   const want=iy<-.35?-1:iy>.25||runKey?1:0,amt=runKey||!iy?1:Math.min(1,Math.abs(iy)/.85);
   if((!m.h&&!m.glide)||want){m.mom=want;m.amt=amt}
   if(want<0&&m.turbo){m.turbo=0;msg='로켓 중단';msgT=.8}   // 뒤로 당기면 로켓이 끊김
-  time+=dt;const running=hold&&m.mom>0&&gauge>0&&!m.stun&&!m.tired&&!m.worn&&!m.fall&&!m.glide;
+  time+=dt;const running=hold&&m.mom>0&&!m.up&&gauge>0&&!m.stun&&!m.tired&&!m.worn&&!m.fall&&!m.glide;
   m.boost=running?1:0;
   gauge=running?Math.max(0,gauge-dt*16):Math.min(100,gauge+dt*(m.h?6:16));
   if(gauge<=0&&!m.tired)m.worn=true;
@@ -426,8 +450,16 @@ function update(dt){
   rs.forEach((r,i)=>{
     if(r.remote)return;
     if(r.fall){
-      r.fall=Math.max(0,r.fall-dt);r.h-=9*dt;
-      if(!r.fall){r.vel=r.vx=0;if(r.cave){r.px=r.cave.q.side;r.cave=null}r.d=r.land;r.up=0;r.h=0;r.v=0;r.jumps=0;r.stun=0;r.mom=0;r.skip=null;r.pit=null}
+      r.fall=Math.max(0,r.fall-dt);if(r.hole)tumble(r,dt);
+      if(!r.fall){r.vel=r.vx=0;if(r.cave){r.px=r.cave.q.side;r.cave=null}r.d=r.land;r.hole=null;r.up=0;r.h=0;r.v=0;r.jumps=0;r.stun=0;r.mom=0;r.skip=null;r.pit=null}
+      return;
+    }
+    if(r.up>0){
+      // 밧줄에 매달림: 안 누르면 미끄러지고, 뒤로 당기면 내려옴
+      const a=ropeAt(r);if(i===2)shield=Math.max(0,shield-dt);
+      r.stun=Math.max(0,r.stun-dt);r.turbo=0;r.boost=0;r.vel=r.vx=0;r.h=0;r.px+=(r.rx-r.px)*Math.min(1,dt*18);r.lane=laneOf(r.rx);
+      r.up=Math.max(0,r.up-(i===2&&r.mom<0?12:SLIP)*dt);
+      if(i!==2){r.next=(r.next||0)-dt;if(r.next<=0&&a!==undefined){r.next=.2+Math.random()*.09;jump(r)}}
       return;
     }
     if(i!==2){r.vx+=(225*(LX[r.lane]-r.px)-27*r.vx)*dt;r.px+=r.vx*dt}
@@ -446,13 +478,15 @@ function update(dt){
       if(c.s>=q.len){r.d=q.to+c.s-q.len;r.cave=null;msg='지름길 성공! '+Math.round(q.to-q.at-q.len)+'m 단축';msgT=1.8;beep(500,.7,'sine',1800);return}
       if(!r.h&&(skyGap(q,c.s)||Math.abs(r.px-skyX(q,c.s))>skyW(q,c.s)+.3)){
         // 떨어지면 입구 앞에서 다시
-        r.fall=1.3;r.land=q.at-14;r.turbo=0;r.boost=0;msg='지름길에서 떨어졌어요';msgT=1.5;shake=.35;beep(500,.9,'sine',60);
+        const w=skyW(q,c.s),mid=skyX(q,c.s),gap=q.gaps.find(([a,b])=>c.s>a&&c.s<b),side=Math.sign(r.px-mid)||1;
+        r.land=q.at-14;plunge(r,gap?{l:mid-w,r:mid+w,a:gap[0],b:gap[1]}:{edge:side,l:side>0?mid+w+.2:mid-w-3,r:side>0?mid+w+3:mid-w-.2,a:c.s-7,b:c.s+9});msg='지름길에서 떨어졌어요';msgT=1.5;
       }
       return;
     }
     if(r.glide){
-      r.dive=Math.max(0,r.dive-10*dt);
-      r.h-=(4.5+(i===2?r.dive:1.5+i))*dt;
+      r.dive=Math.max(0,r.dive-14*dt);
+      r.h-=(i===2?3.4+r.dive:6+i)*dt;
+      const edge=[...DROPS].reverse().find(a=>a<=r.d);if(edge!==undefined)r.d=Math.max(r.d,edge+Math.min(13,(DROP-r.h)*2));
       if(r.h<=0){r.h=0;r.v=0;r.jumps=0;r.glide=false;r.dive=0;burst(r.px,.2,r.d,'#f3d9c4',14);if(i===2){shake=.3;beep(120,.25,'square',60)}}
     }else{r.v-=25*dt;r.h=Math.max(0,r.h+r.v*dt);if(!r.h){r.v=0;r.jumps=0}}
     const before=r.d;
@@ -472,16 +506,8 @@ function update(dt){
       if(r.d<floor){r.d=floor;r.vel=0}
     }
     if(i===2)for(const[c]of CORNERS)if(before<c-8&&r.d>=c-8){beep(660,.15,'triangle',990)}
-    // 엘리베이터: 발판에 서면 올라가고, 다 올라가야 앞으로 갈 수 있음
-    for(const a of LIFTS){
-      if(before>=a)continue;
-      if(r.d>a-PAD){
-        if(!r.up&&i===2){beep(220,1.4,'triangle',660)}
-        r.up=Math.min(LIFT,r.up+8*dt);
-        if(r.d>a-.4){if(r.up<LIFT){r.d=a-.4;r.vel=0}else if(r.mom>0||i!==2||r.turbo)r.d=Math.max(r.d,a-.4)}
-        if(r.d>=a&&r.up>=LIFT)r.up=0;
-      }else if(before>a-PAD&&r.up){r.h+=r.up;r.up=0}
-    }
+    // 절벽: 밧줄을 타야만 지나갈 수 있음
+    for(const a of LIFTS)if(before<a&&r.d>a-.8){r.d=Math.max(before,a-.8);r.vel=0;if(i!==2)jump(r)}
     // 바리케이드
     for(const w of bars){
       if(w.broken)continue;
@@ -504,8 +530,7 @@ function update(dt){
     for(const[a,b]of BRIDGES){
       if(i!==2&&r.d>a-9&&r.d<b){const q=plankX(a);r.lane=laneOf(q)}
       if(!r.h&&!r.glide&&r.d>a+.5&&r.d<b-.5&&Math.abs(r.px-plankX(a))>PLANK+.3){
-        r.fall=1.3;r.pit=a;r.land=r.vel<0?b+4:a-12;r.stun=0;r.boost=0;r.flip=0;r.turbo=0;
-        if(i===2){shake=.35;beep(500,.9,'sine',60)}
+        const q=plankX(a);r.pit=a;r.land=r.vel<0?b+4:a-12;plunge(r,{plank:a,side:r.px>q?1:-1,l:r.px>q?q+PLANK:-7.55,r:r.px>q?7.55:q-PLANK,a,b});
         return;
       }
     }
@@ -530,8 +555,8 @@ function update(dt){
     for(const[pd,ls]of PITS){
       if(i!==2&&ls.includes(r.lane)&&pd-r.d<5&&pd-r.d>2.5&&!r.h&&r.skip!==pd){r.skip=pd;if(Math.random()<.96)jump(r)}
       if(!r.h&&r.d>pd&&r.d<pd+PL&&ls.includes(lane)){
-        r.fall=1.3;r.pit=pd;r.land=r.vel<0?pd+PL+4:pd-12;r.stun=0;r.boost=0;r.flip=0;
-        if(i===2){shake=.35;beep(500,.9,'sine',60)}
+        let lo=lane,hi=lane;while(ls.includes(lo-1))lo--;while(ls.includes(hi+1))hi++;
+        r.pit=pd;r.land=r.vel<0?pd+PL+4:pd-12;plunge(r,{l:EDGES[lo][0],r:EDGES[hi][1],a:pd,b:pd+PL});
         return;
       }
     }
@@ -591,16 +616,18 @@ function ball(wx,wy,wd,r,col){
 }
 function shadow(wx,wd,r){const[a,b,s,z]=P(wx,0,wd);if(z<1.2)return;x.fillStyle='#0004';x.beginPath();x.ellipse(a,b,r*s,r*s*.3,0,0,7);x.fill()}
 function runner(r){
-  x.globalAlpha=r.fall?Math.min(1,r.fall):1;
+  x.globalAlpha=r.fall?Math.min(1,r.fall/.45):1;
   const t=state==='play'&&!r.h?Math.sin(r.step||0)*(r.amp||0):0,h=r.h,low=1-.22*Math.sin((r.squash||0)*Math.PI);
   const mad=r===rs[2]&&fury>0,col=mad?'#ff4b2b':r.col,body=r.stun&&Math.floor(time*12)%2?'#fff':col;
   if(mad)for(let k=0;k<9;k++){const[a,b,s]=P(r.px+(k-4)*.2*K,.4*K+h,r.d+.2),top=(1.4+.7*Math.abs(Math.sin(time*13+k*2)))*K*s;poly([[a-.22*K*s,b],[a,b-top],[a+.22*K*s,b]],k%2?'#ffc233cc':'#ff6a1acc')}
-  if(!r.fall)shadow(r.px,r.d,.6*K);
+  if(!r.fall&&!r.up)shadow(r.px,r.d,.6*K);
   // 덤블링: 몸 중심을 축으로 높이-거리 평면에서 앞으로 한 바퀴
-  const ang=r.flip>0?(1-r.flip/FLIP)*Math.PI*2:0,C=.95,pant=r.tired?.2+Math.sin(time*9)*.05:0;
-  const face=r.glide?swirl(r)*1.5+(count>0?0:time*3):r.yaw||0;
-  const parts=[[-.25,.18+Math.max(0,t)*.3,t*.3,.18,'#33406b'],[.25,.18+Math.max(0,-t)*.3,-t*.3,.18,'#33406b'],
-    [-.62,.95-t*.2,-t*.25,.17,col],[.62,.95+t*.2,t*.25,.17,col],[0,.85,0,.55,body],[0,1.55,0,.4,col],[-.15,1.6,.38,.12,'eye'],[.15,1.6,.38,.12,'eye'],[0,1.65,-.4,0,'band']]
+  const ang=r.fall&&r.hole?r.spin:r.flip>0?(1-r.flip/FLIP)*Math.PI*2:0,C=.95,pant=r.tired?.2+Math.sin(time*9)*.05:0;
+  const face=r.up?0:r.glide?swirl(r)*1.5+(count>0?0:time*3):r.yaw||0;
+  const L=r.hand?1:-1;
+  const limbs=r.up?[[-.25,.35-L*.18,.2,.18,'#33406b'],[.25,.35+L*.18,.2,.18,'#33406b'],[-.24,2.05+L*.3,.35,.17,col],[.24,2.05-L*.3,.35,.17,col]]
+    :[[-.25,.18+Math.max(0,t)*.3,t*.3,.18,'#33406b'],[.25,.18+Math.max(0,-t)*.3,-t*.3,.18,'#33406b'],[-.62,.95-t*.2,-t*.25,.17,col],[.62,.95+t*.2,t*.25,.17,col]];
+  const parts=[...limbs,[0,.85,0,.55,body],[0,1.55,0,.4,col],[-.15,1.6,.38,.12,'eye'],[.15,1.6,.38,.12,'eye'],[0,1.65,-.4,0,'band']]
     .map(([lx,y,fz,rad,c])=>{const q=face,ox=lx*Math.cos(q)+fz*Math.sin(q),od=fz*Math.cos(q)-lx*Math.sin(q);const up=(y>.3?y*low+Math.abs(t)*.07:y),dy=up-(y>.5?pant:0)-C,high=Math.max(0,y-.25);return[r.px+(ox+(r.lean||0)*high)*K,h+K*(C+dy*Math.cos(ang)-od*Math.sin(ang)),r.d+K*(dy*Math.sin(ang)+od*Math.cos(ang)+(r.tip||0)*high),rad*K,c]});
   parts.sort((p,q)=>q[2]-p[2]).forEach(([px,y,d,rad,c])=>{
     if(c==='eye'){ball(px,y,d,rad,'#fff');ball(px+Math.sin(face)*.07*K,y,d-.08,rad*.55,'#16213a');return}
@@ -637,7 +664,8 @@ function shortRoad(q,k,i){
   const s0=i*2,s1=Math.min(q.len,s0+2),mid=(s0+s1)/2,a=skyKey(k,s0),b=skyKey(k,s1-.01)+.1;ey=E(q.at);
   const x0=skyX(q,s0),x1=skyX(q,s1),w0=skyW(q,s0),w1=skyW(q,s1);
   const strip=(l0,r0,l1,r1,col)=>poly([P(l0,0,a),P(r0,0,a),P(r1,0,b),P(l1,0,b)],col);
-  strip(x0-w0-.8,x0+w0+.8,x1-w1-.8,x1+w1+.8,'#4a3426');
+  if(s0>7&&s1<q.len-7)strip(x0-w0-3.2,x0+w0+3.2,x1-w1-3.2,x1+w1+3.2,'#1b2a4a');
+  strip(x0-w0-.5,x0+w0+.5,x1-w1-.5,x1+w1+.5,'#4a3426');
   if(skyGap(q,mid)){strip(x0-w0,x0+w0,x1-w1,x1+w1,'#0b0f1f');return}
   strip(x0-w0,x0+w0,x1-w1,x1+w1,i%2?'#c9a27a':'#bd946b');
   for(const n of[-1,1])strip(x0+n*w0-.22,x0+n*w0+.22,x1+n*w1-.22,x1+n*w1+.22,i%2?'#ffd43b':'#16213a');
@@ -683,7 +711,7 @@ function draw(){
   if(way&&layer(way.q.at)===L)for(const[,q,k,i]of ways)if(q===way.q)shortRoad(q,k,i);
   for(const p of pads)if(layer(p.d)===L&&p.d>cam+1&&p.d<cam+150){ey=E(p.d);const q=LX[p.lane];quad(q-1.3,q+1.3,p.d-2,p.d+2,'#364fc7');for(let k=0;k<3;k++){const d=p.d-1.7+k*1.3+(performance.now()/250%1)*.5;poly([P(q-1,.02,d),P(q,.02,d+.9),P(q+1,.02,d),P(q+1,.02,d+.35),P(q,.02,d+1.25),P(q-1,.02,d+.35)],'#66d9e8')}}
   for(const q of SECRETS)if(layer(q.at)===L&&q.at>cam+1&&q.at<cam+150){ey=E(q.at);const w=q.side;quad(w-2.4,w+2.4,q.at-3,q.at,'#a9744f');quad(w-2.4,w+2.4,q.at-.5,q.at,'#ffd43b')}
-  for(const a of LIFTS)if(layer(a-1)===L&&a>cam+1&&a<cam+150){ey=E(a-1);quad(-7.5,7.5,a-PAD,a,'#495057');for(let k=-7.5;k<7.4;k+=1.5)poly([P(k,.02,a-PAD),P(k+.75,.02,a-PAD),P(k+1.5,.02,a-PAD+.8),P(k+.75,.02,a-PAD+.8)],'#ffd43b');for(let k=0;k<3;k++){const d=a-3.8+k*1.1+(performance.now()/300%1)*.4;poly([P(-1.6,.03,d),P(0,.03,d+.7),P(1.6,.03,d),P(1.6,.03,d+.3),P(0,.03,d+1),P(-1.6,.03,d+.3)],'#74c0fc')}}
+  for(const a of LIFTS)if(layer(a-1)===L&&a>cam+1&&a<cam+150){ey=E(a-1);quad(-7.5,7.5,a-PAD,a,'#c9a27a');for(let k=-7.5;k<7.4;k+=1.5)poly([P(k,.02,a-PAD),P(k+.75,.02,a-PAD),P(k+1.5,.02,a-PAD+.8),P(k+.75,.02,a-PAD+.8)],'#ffd43b')}
   for(let k=PITS.length-1;k>=0;k--){
     const[pd,ls]=PITS[k];if(layer(pd)!==L||pd+PL<cam+1||pd>cam+170)continue;
     ey=E(pd);
@@ -736,7 +764,14 @@ function draw(){
     }
     x.globalAlpha=1;
   }]);
-  for(const r of rs)if(r.up>0&&!r.off&&r.d>cam+1&&r.d<cam+160)items.push([r.d+.05,()=>{const y=r.up,q=r.px;poly([P(q-1.4,y,r.d-1),P(q+1.4,y,r.d-1),P(q+1.4,y,r.d+1),P(q-1.4,y,r.d+1)],'#adb5bd');poly([P(q-1.4,y-.35,r.d-1),P(q+1.4,y-.35,r.d-1),P(q+1.4,y,r.d-1),P(q-1.4,y,r.d-1)],'#ffd43b');for(const w of[-1.2,1.2]){const a=P(q+w,0,r.d),b=P(q+w,y,r.d);x.strokeStyle='#495057';x.lineWidth=Math.max(1,.12*a[2]);x.beginPath();x.moveTo(a[0],a[1]);x.lineTo(b[0],b[1]);x.stroke()}}]);
+  for(const a of LIFTS)if(a>cam+1.5&&a<cam+180)items.push([a-.45,()=>{
+    for(const q of LX){
+      const lo=P(q,0,a-.45),hi=P(q,LIFT+.3,a-.45);if(lo[3]<1.2)continue;
+      x.strokeStyle='#e0a96d';x.lineCap='round';x.lineWidth=Math.max(1,.16*lo[2]);x.beginPath();x.moveTo(lo[0],lo[1]);x.lineTo(hi[0],hi[1]);x.stroke();
+      for(let h=1;h<LIFT;h+=GRIP)ball(q,h,a-.5,.15,'#b97a45');
+      ball(q,LIFT+.4,a-.45,.28,'#868e96');
+    }
+  }]);
   // 울타리와 깃발 아치
   for(let d=Math.ceil((behind-1)/6)*6;d<cam+110;d+=6)for(const q of[-8.6,8.6])if(d>behind&&!open(d))items.push([d,()=>{box(q,.22,.9,d,.22,'#fff6e8','#fff','#d9c7ae');const a=P(q,.7,d),b=P(q,.7,d+5.9);if(a[3]>1.5&&b[3]>1.5){x.strokeStyle='#fff6e8';x.lineWidth=Math.max(1,.1*a[2]);x.beginPath();x.moveTo(a[0],a[1]);x.lineTo(b[0],b[1]);x.stroke()}}]);
   for(let d=150;d<END;d+=150)if(d>cam+2&&d<cam+160&&!CORNERS.some(([c])=>Math.abs(c-d)<20))items.push([d+.1,()=>{
@@ -747,7 +782,18 @@ function draw(){
     for(const s of[-8,8])box(s,.4,4.2,END,.4,'#fff','#ddd','#bbb');
     for(let k=0;k<16;k++)for(let j=0;j<2;j++){const a=-8+k,h=3.3+j*.45;poly([P(a,h,END),P(a+1,h,END),P(a+1,h+.45,END),P(a,h+.45,END)],(k+j)%2?'#111':'#fff')}
   }]);
-  for(const r of rs)if(!r.off&&r.d>Math.min(cam+2,behind)&&r.d<cam+160)items.push([r.d,()=>{if(!r.cave){const h=r.h;r.h+=r.up||0;runner(r);r.h=h;return}const d=r.d;r.d=skyKey(SECRETS.indexOf(r.cave.q),r.cave.s);runner(r);r.d=d}]);
+  for(const r of rs)if(!r.off&&r.d>Math.min(cam+2,behind)&&r.d<cam+160)items.push([r.d,()=>{const d=r.d,h=r.h,k=r.cave?SECRETS.indexOf(r.cave.q):-1,key=v=>k<0?v:skyKey(k,v);
+    x.save();
+    if(r.fall&&r.hole){   // 땅 아래로 내려간 몸은 구멍 입구를 통해서만 보임
+      const o=r.hole;if(k>=0)ey=E(r.cave.q.at);
+      const a=Math.max(o.a,k<0?cam+.8:r.cave.s-9),left=[],right=[];
+      for(let n=0;n<=8;n++){const v=a+(o.b-a)*n/8;let l=o.l,rr=o.r;
+        if(o.edge){const m=skyX(r.cave.q,v),w=skyW(r.cave.q,v);l=o.edge>0?m+w+.2:m-w-3;rr=o.edge>0?m+w+3:m-w-.2}   // 굽은 지름길 가장자리를 따라감
+        left.push(P(l,0,key(v)));right.push(P(rr,0,key(v)))}
+      const nl=left[0],nr=right[0],fl=left[8],fr=right[8];
+      x.beginPath();x.moveTo(nl[0],nl[1]);[...right.map(p=>[p[0],p[1]]),[nr[0],fr[1]],[nr[0],-200],[nl[0],-200],[nl[0],fl[1]],...left.reverse().map(p=>[p[0],p[1]])].forEach(([u,v])=>x.lineTo(u,v));x.closePath();x.clip();
+    }
+    if(k>=0)r.d=key(r.cave.s);r.h+=r.up||0;runner(r);r.d=d;r.h=h;x.restore()}]);
   for(const p of parts)if(p.d>cam+1.5)items.push([p.d,()=>{const[a,b,s,z]=P(p.px,p.h,p.d);if(z<1.2)return;const R=Math.min(14,p.r*s*.7);x.globalAlpha=Math.min(1,p.life*2.5);poly([[a,b-R*1.6],[a+R,b],[a,b+R],[a-R,b]],p.col);x.globalAlpha=1}]);
   // 낙하 기둥을 둘러싼 구름: 돌면서 내려가는 느낌
   if(rs[2].glide){const m=rs[2];for(let k=0;k<26;k++){const q=k*2.4,R=12+(k%3)*3,d=m.d+Math.sin(q)*R,y=1.5+k*1.15;items.push([d,()=>{const[u,v,s,z]=P(Math.cos(q)*R,y+E(m.d)-E(d),d);if(z<2)return;x.fillStyle='#ffffffdd';for(const[dx,dy,r]of[[-.9,0,.8],[0,-.4,1.1],[1,0,.75]]){x.beginPath();x.arc(u+dx*s,v+dy*s,r*s,0,7);x.fill()}}])}}
@@ -763,8 +809,8 @@ function draw(){
     if(LIFTS.includes(start)&&start>cam+1&&start<cam+180){
       ey=E(start-1);const f=(a,b,lo,hi,col)=>poly([P(a,lo,start),P(b,lo,start),P(b,hi,start),P(a,hi,start)],col);
       f(-40,40,0,LIFT,'#8d6e63');for(let h=2;h<LIFT;h+=3)f(-40,40,h,h+.35,'#795548');f(-40,40,LIFT-.6,LIFT,'#62b566');
-      f(-7.8,7.8,0,LIFT-.6,'#343a40');for(const q of[-7.8,-2.6,2.6,7.4])f(q,q+.4,0,LIFT,'#ffd43b');
-      const[u,v,k,z]=P(0,LIFT*.55,start);if(z>2){x.font='800 '+Math.min(46,Math.max(10,k*1.5))+'px system-ui';x.textAlign='center';x.fillStyle='#fff';x.fillText('▲ 엘리베이터 ▲',u,v)}
+      f(-7.8,7.8,0,LIFT-.6,'#a1887f');for(let h=1.4;h<LIFT-1;h+=2.4)for(let q=-7.4+(h%4.8>2.4?1.2:0);q<6.4;q+=2.9)f(q,q+1.5,h,h+.45,'#bcaaa4');f(-7.8,7.8,LIFT-.35,LIFT+.15,'#6d4c41');
+      const[u,v,k,z]=P(0,LIFT+1.4,start);if(z>2&&camY<E(start)-4){x.font='800 '+Math.min(46,Math.max(10,k*1.5))+'px system-ui';x.textAlign='center';x.fillStyle='#fff';x.fillText('▲ 밧줄 타기 ▲',u,v)}
     }
   }
   ey=0;cam=progress;
@@ -787,7 +833,7 @@ function draw(){
 
   if(me.glide&&state==='play'){
     if(me.dive>2){x.strokeStyle='#fff9';x.lineWidth=3;for(let k=0;k<16;k++){const a=(k*131)%W,b=VH-((time*900+k*83)%520);x.beginPath();x.moveTo(a,b);x.lineTo(a,b+20+me.dive*3);x.stroke()}}
-    text('Z 연타! 빨리 착지',W/2,448,28);text('높이 '+Math.ceil(me.h)+'m',W/2,474,16);
+    text('Z 연타! 누를 때마다 빨라져요',W/2,448,28);text('높이 '+Math.ceil(me.h)+'m',W/2,474,16);
   }
   const wallAhead=bars.find(w=>!w.broken&&w.d>me.d&&w.d-me.d<34),lift=LIFTS.find(a=>me.d<a&&a-me.d<45);
   const turn=TURNS.find(([s])=>s>me.d-10&&s-me.d<60),pit=PITS.find(([d])=>d>me.d&&d-me.d<45);
@@ -801,14 +847,14 @@ function draw(){
   const hid=SECRETS.find(q=>me.d>q.at-55&&me.d<q.at);
   if(state==='play'&&hid&&!me.cave&&!me.glide)text((hid.side>0?'오른쪽 ▶':'◀ 왼쪽')+' 파란 문으로 점프하면 지름길',W/2,466,22);
   const br=BRIDGES.find(([a,b])=>me.d>a-40&&me.d<b),gt=GATES.find(g=>g>me.d&&g-me.d<30);
-  if(state==='play'&&!me.cave&&!me.glide){if(lift)text(me.up>=LIFT?'앞으로!':me.up?'올라가는 중…':'앞에 엘리베이터! 파란 화살표 위로',W/2,466,22);else if(br)text('움직이는 다리! 발판을 따라가요',W/2,165,22);else if(gt)text('오르내리는 벽!',W/2,165,24)}
+  if(state==='play'&&!me.cave&&!me.glide){if(lift){if(me.up){x.fillStyle='#16213add';x.fillRect(W/2-160,396,320,26);x.fillStyle='#ffd43b';x.fillRect(W/2-156,400,312*me.up/LIFT,18)}text(me.up?'점프 연타!':me.d>lift-PAD?'점프를 눌러 밧줄 잡기':'앞에 절벽! 밧줄은 점프 연타로 올라가요',W/2,466,me.up?30:22)}else if(br)text('움직이는 다리! 발판을 따라가요',W/2,165,22);else if(gt)text('오르내리는 벽!',W/2,165,24)}
   if(shield&&state==='play'){x.strokeStyle='#4dabf7aa';x.lineWidth=5;const m=rs[2];ey=E(m.d);const[a,b,k]=P(m.px,.8+m.h,way?eye:m.d);x.beginPath();x.arc(a,b,1.05*k,0,7);x.stroke()}
   if(rs[2].turbo&&state==='play'){x.strokeStyle='#66d9e8aa';x.lineWidth=4;for(let k=0;k<16;k++){const a=k*.4+time*5;x.beginPath();x.moveTo(W/2+Math.cos(a)*W*.42,270+Math.sin(a)*250);x.lineTo(W/2+Math.cos(a)*W*.66,270+Math.sin(a)*400);x.stroke()}}
   // 들고 있는 아이템 칸
   x.fillStyle='#16213add';x.fillRect(W-114,74,104,116);x.strokeStyle=item?ITEMS[item][1]:'#fff8';x.lineWidth=item?5:2;x.strokeRect(W-114,74,104,116);
   x.textAlign='center';
   if(item){x.fillStyle='#fff';x.beginPath();x.arc(W-62,116,32,0,7);x.fill();icon(item,W-62,116,32);x.fillStyle='#fff';x.font='800 18px system-ui';x.fillText(ITEMS[item][0],W-62,168);x.font='700 12px system-ui';x.fillText('X로 사용',W-62,183)}
-  else{x.fillStyle='#a9b5d6';x.font='700 14px system-ui';x.fillText('아이템 없음',W-62,137);x.font='700 11px system-ui';x.fillText('v38',W-62,182)}
+  else{x.fillStyle='#a9b5d6';x.font='700 14px system-ui';x.fillText('아이템 없음',W-62,137);x.font='700 11px system-ui';x.fillText('v39',W-62,182)}
   if(shield&&state==='play'){x.fillStyle='#a5d8ff';x.font='700 14px system-ui';x.fillText('방패 '+Math.ceil(shield)+'초',W-62,208)}
   const ib=$('item'),label=item?ITEMS[item][0]+' 사용':'아이템';if(ib.textContent!==label){ib.textContent=label;ib.style.background=item?ITEMS[item][1]:''}
   if(state==='play'&&count<=0&&time<8&&!me.mom&&!me.glide)text('조이스틱을 위로 밀면 앞으로 가요',W/2,466,22);
