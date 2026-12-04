@@ -56,7 +56,7 @@ button:disabled{opacity:.55}button:focus-visible{outline:3px solid #6ee7ff}
 </style>
 </head><body>
 <main>
-<h1>콩콩 3D 경주 <small style="font-size:.8rem;opacity:.6">v45</small></h1>
+<h1>콩콩 3D 경주 <small style="font-size:.8rem;opacity:.6">v46</small></h1>
 <button id="openlobby" style="width:100%;margin:0 0 10px">로비 열기 (친구와 같이 하기)</button>
 <div id="stage"><canvas id="c" aria-label="경주 화면"></canvas>
 <div id="stick" role="application" aria-label="이동 조이스틱"><i></i></div>
@@ -66,7 +66,7 @@ button:disabled{opacity:.55}button:focus-visible{outline:3px solid #6ee7ff}
 <div><button id="smaller" aria-label="작게">－</button><output id="size"></output><button id="bigger" aria-label="크게">＋</button></div>
 <div><button id="allsmall">전부 작게</button><button id="allbig">전부 크게</button><button id="defaults">처음대로</button><button id="done">완료</button></div></div></div>
 <button id="play">▶ 가로 전체화면으로 하기</button>
-<section class="panel"><h2>조작법</h2><p>로비에서 방을 만들거나 들어가면 친구와 같이(최대 5명), "혼자 하기"를 누르면 혼자 달려요. 조이스틱을 밀어 원하는 방향으로 자유롭게 움직여요(위 = 앞으로, 아래 = 뒤로). 키보드는 방향키나 WASD, 스페이스 점프(두 번이면 덤블링), Shift 달리기, X 아이템, Z 급강하. 화면의 "설정" 버튼에서 조이스틱과 버튼의 위치·크기를 바꿀 수 있어요. 지름길은 표시 없이 숨어 있어요. 본길이 빙 돌아가는 곳에서 흙길이 갈라져 나가는 지점을 점프해서 들어가요. 좁고 끊긴 곳이 있고, 떨어지면 입구 앞에서 다시 시작해요. 움직이는 다리는 발판을 따라가고, 빨간 벽은 내려갔을 때 지나가요. 캐릭터끼리 부딪히면 밀려나고, 분노·로켓 상태로 들이받으면 상대가 휘청해요.</p></section>
+<section class="panel"><h2>조작법</h2><p>로비에서 방을 만들거나 들어가면 친구와 같이(최대 5명), "혼자 하기"를 누르면 혼자 달려요. 조이스틱을 밀어 원하는 방향으로 자유롭게 움직여요(위 = 앞으로, 아래 = 뒤로). 키보드는 방향키나 WASD, 스페이스 점프(두 번이면 덤블링), Shift 달리기, X 아이템, Z 급강하. 화면의 "설정" 버튼에서 조이스틱과 버튼의 위치·크기를 바꿀 수 있어요. 지름길은 표시 없이 숨어 있어요. 본길이 빙 돌아가는 곳에서 흙길이 갈라져 나가는 쪽으로 붙어 달리면 점프 없이 들어가요. 좁고 끊긴 곳이 있고, 떨어지면 입구 앞에서 다시 시작해요. 움직이는 다리는 발판을 따라가고, 빨간 벽은 내려갔을 때 지나가요. 캐릭터끼리 부딪히면 밀려나고, 분노·로켓 상태로 들이받으면 상대가 휘청해요.</p></section>
 <section class="panel"><h2>내 캐릭터</h2>
 <div class="row"><input id="nick" maxlength="8" aria-label="닉네임" placeholder="닉네임"><button id="save">저장</button></div>
 <div class="row" id="colors" aria-label="캐릭터 색"></div>
@@ -620,9 +620,8 @@ function bump(dt){
     if(fresh){a.bumped=b.bumped=.45;burst((a.px+b.px)/2,1+a.h,(a.d+b.d)/2,'#fff',8);if(mine){shake=Math.max(shake,.2);beep(170,.12,'square',90)}}
   }
 }
-// 속도 바꾸기. 가던 방향의 반대를 누르면 일정한 힘으로만 줄어들어 미끄러짐
 const EDGES=[[-7.5,-4.5],[-4.5,-1.5],[-1.5,1.5],[1.5,4.5],[4.5,7.5]];
-function plunge(r,hole){r.fall=1.4;r.hole=hole;r.fv=.5;r.spin=0;r.stun=0;r.boost=0;r.turbo=0;r.flip=0;r.skid=false;burst(r.px,.1,r.d,'#f3d9c4',8);if(r===rs[2]){shake=.2;beep(500,.9,'sine',60)}}
+function plunge(r,hole){r.fall=1.4;r.hole=hole;r.fv=.5;r.spin=0;r.stun=0;r.boost=0;r.turbo=0;r.flip=0;burst(r.px,.1,r.d,'#f3d9c4',8);if(r===rs[2]){shake=.2;beep(500,.9,'sine',60)}}
 const within=(v,lo,hi)=>lo>hi?(lo+hi)/2:Math.max(lo,Math.min(hi,v));
 function tumble(r,dt){
   const o=r.hole,k=Math.min(1,dt*14);r.fv+=17*dt;
@@ -635,11 +634,7 @@ function tumble(r,dt){
   if(r.cave){r.cave.s=to;r.d=r.cave.q.at+to/r.cave.q.len*(r.cave.q.to-r.cave.q.at)}else r.d=to;
 }
 function drift(r,goal,rate,dt){
-  r.skid=r===rs[2]&&!r.stun&&goal*r.vel<0&&Math.abs(r.vel)>4;
-  if(r===rs[2]&&!r.stun&&goal*r.vel<0&&Math.abs(r.vel)>.5)r.vel+=Math.sign(goal)*Math.min(Math.abs(r.vel),(r.h?8:26)*dt);
-  else r.vel+=(goal-r.vel)*Math.min(1,dt*rate);
-  if(r.skid&&!r.h){if(!r.screech){r.screech=1;beep(900,.25,'sawtooth',250)}if(Math.random()<dt*40)parts.push({px:r.px+(Math.random()-.5),h:.15,d:r.d,vx:(Math.random()-.5)*3,vh:2+Math.random()*2,vd:r.vel*.3,life:.35,col:'#f3d9c4',r:.12+Math.random()*.1})}
-  if(!r.skid)r.screech=0;
+  if(r===rs[2])r.vel=goal;else r.vel+=(goal-r.vel)*Math.min(1,dt*rate);
 }
 function update(dt){
   if(count>0){const n=Math.ceil(count);count-=dt;if(Math.ceil(count)<n)beep(count>0?440:880,.2);cam=rs[2].d-BACK;return}
@@ -647,7 +642,7 @@ function update(dt){
   if(fury>0){fury-=dt;burst(m.px,.5+m.h,m.d-.3,Math.random()<.5?'#ff4b2b':'#ffc233',2);if(fury<=0){fury=0;rage=0}}
   const ix=Math.abs(joy.x)>.15?joy.x:(rt?1:0)-(lt?1:0),iy=Math.abs(joy.y)>.2?joy.y:fwd&&!rev?1:rev&&!fwd?-1:0;
   const want=iy<-.35?-1:iy>.25||runKey?1:0,amt=runKey||!iy?1:Math.min(1,Math.abs(iy)/.85);
-  if((!m.h&&!m.glide)||want){m.mom=want;m.amt=amt}
+  m.mom=want;m.amt=amt;
   if(want<0&&m.turbo){m.turbo=0;msg='로켓 중단';msgT=.8}   // 뒤로 당기면 로켓이 끊김
   time+=dt;const running=hold&&m.mom>0&&!m.up&&gauge>0&&!m.stun&&!m.tired&&!m.worn&&!m.fall&&!m.glide;
   m.boost=running?1:0;
@@ -658,7 +653,9 @@ function update(dt){
     if(r.remote)return;
     if(r.fall){
       r.fall=Math.max(0,r.fall-dt);if(r.hole)tumble(r,dt);
-      if(!r.fall){r.vel=r.vx=0;if(r.cave){r.px=r.cave.q.side;r.cave=null}r.d=r.land;r.ease=0;r.hole=null;r.up=0;r.h=0;r.v=0;r.jumps=0;r.stun=0;r.mom=0;r.skip=null;r.pit=null}
+      if(!r.fall){r.vel=r.vx=0;if(r.cave){r.px=r.cave.q.side;r.cave=null}r.d=r.land;r.ease=0;r.hole=null;r.up=0;r.h=0;r.v=0;r.jumps=0;r.stun=0;r.mom=0;r.skip=null;r.pit=null;
+        if(i===2&&SECRETS.some(q=>q.at>=r.d&&q.at<r.d+20))r.px=0;   // 지름길 입구 앞에서 다시 시작할 때는 가운데에서: 모르고 또 들어가지 않게
+      }
       return;
     }
     if(r.up>0){
@@ -672,7 +669,7 @@ function update(dt){
     if(i!==2){r.vx+=(225*(LX[r.lane]-r.px)-27*r.vx)*dt;r.px+=r.vx*dt}
     else{
       // 나: 줄에 묶이지 않고 자유롭게 좌우 이동
-      const to=ix*(r.stun?4.5:r.tired?7:11);r.vx+=(to-r.vx)*Math.min(1,dt*(r.h&&!r.glide?7:12));r.px+=r.vx*dt;
+      r.vx*=Math.exp(-8*dt);r.px+=(ix*(r.stun?4.5:r.tired?7:11)+r.vx)*dt;   // vx는 부딪혀 밀릴 때만 생김
       if(Math.abs(r.px)>7){r.px=Math.sign(r.px)*7;r.vx=0}
       r.lane=laneOf(r.px);
     }
@@ -702,8 +699,7 @@ function update(dt){
     const reverse=i===2&&r.mom<0&&!r.glide&&!r.turbo,go=i!==2||r.mom>0||r.glide||r.turbo;
     const push=i===2&&r.mom>0&&!r.glide&&!r.turbo?r.amt??1:1;
     const goal=reverse?(r.stun?0:r.tired?-6:-11)*(r.amt??1):!go?0:push*(r.glide?r.base*.55:r.tired?r.base*.65:r.stun?7:r.base+(r.boost?11:0)+(i===2&&fury?10:0)+(r.turbo?13:0));
-    // 공중에서는 관성이 오래 남고, 땅에서는 조금 미끄러지다 멈춤
-    const up=Math.abs(goal)>Math.abs(r.vel),rate=r.stun?10:r.h>0&&!r.glide?(up?4:1.2):up?5.5:4.5;
+    const up=Math.abs(goal)>Math.abs(r.vel),rate=r.stun?10:r.h>0&&!r.glide?(up?4:1.2):up?5.5:4.5;   // 컴퓨터 캐릭터의 가감속
     drift(r,goal,rate,dt);if(!goal&&Math.abs(r.vel)<.5)r.vel=0;
     const slope=(hillMain(r.d+1)-hillMain(r.d-1))/2;   // 오르막은 느리게, 내리막은 빠르게
     r.d+=r.vel*PACE*(1-.6*slope*Math.sign(r.vel))*(i===2?1:r.d-rs[2].d>45?.93:rs[2].d-r.d>30?1.15:1)*dt;
@@ -744,7 +740,7 @@ function update(dt){
       if(!(fw||bw)||!wide||r.h>=w.top)continue;
       if(i===2&&(fury||shield)){w.broken=true;if(!fury)shield=0;shake=.3;burst(r.px,1,w.d,'#ff8787',22);beep(140,.25,'sawtooth',50);continue}
       if(!tall&&w.hit.has(i))continue;
-      const hard=Math.abs(r.vel)>9||!tall;
+      const hard=!tall||Math.abs(r.vel)>9&&Math.abs(before-(fw?face:back))>.02;
       if(tall){r.d=fw?face:back;r.vel=hard?(fw?-4:4):0}else{w.hit.add(i);r.vel*=.35}
       if(hard){
         r.stun=tall?.45:.7;r.boost=0;r.turbo=0;r.flip=0;
@@ -768,7 +764,7 @@ function update(dt){
       }
     }
     if(DROPS.some(a=>before<a&&r.d>=a)){r.h+=DROP;r.glide=true;r.v=0;r.jumps=0;r.flip=0;if(i===2){hold=false;beep(700,.5,'sine',150)}}
-    if(i===2)for(const q of SECRETS)if(before<q.at&&r.d>=q.at&&r.h>.5&&Math.abs(r.px-q.side)<2.4){
+    if(i===2&&!r.glide)for(const q of SECRETS)if(Math.abs(r.px-q.side)<2.5&&r.d>=q.at&&(before<q.at||r.d>before&&r.d<q.at+6&&ix*Math.sign(q.side)>.2)){
       r.cave={q,s:r.d-q.at};r.stun=0;msg='지름길 진입!';msgT=1.2;beep(500,.3,'sine',1200);return;
     }
     for(const p of pads)if(before<p.d&&r.d>=p.d&&r.h<.6&&Math.abs(r.px-LX[p.lane])<1.5){r.turbo=1.1;if(i===2){beep(300,.35,'sawtooth',900);shake=.15}}
@@ -1149,7 +1145,7 @@ function draw(){
   x.fillStyle='#16213add';x.fillRect(W-114,74,104,116);x.strokeStyle=item?ITEMS[item][1]:'#fff8';x.lineWidth=item?5:2;x.strokeRect(W-114,74,104,116);
   x.textAlign='center';
   if(item){x.fillStyle='#fff';x.beginPath();x.arc(W-62,116,32,0,7);x.fill();icon(item,W-62,116,32);x.fillStyle='#fff';x.font='800 18px system-ui';x.fillText(ITEMS[item][0],W-62,168);x.font='700 12px system-ui';x.fillText('X로 사용',W-62,183)}
-  else{x.fillStyle='#a9b5d6';x.font='700 14px system-ui';x.fillText('아이템 없음',W-62,137);x.font='700 11px system-ui';x.fillText('v45',W-62,182)}
+  else{x.fillStyle='#a9b5d6';x.font='700 14px system-ui';x.fillText('아이템 없음',W-62,137);x.font='700 11px system-ui';x.fillText('v46',W-62,182)}
   if(shield&&state==='play'){x.fillStyle='#a5d8ff';x.font='700 14px system-ui';x.fillText('방패 '+Math.ceil(shield)+'초',W-62,208)}
   const ib=$('item'),label=item?ITEMS[item][0]+' 사용':'아이템';if(ib.textContent!==label){ib.textContent=label;ib.style.background=item?ITEMS[item][1]:''}
   if(state==='play'&&count<=0&&time<8&&!me.mom&&!me.glide)text('조이스틱을 위로 밀면 앞으로 가요',W/2,466,22);
@@ -1174,7 +1170,7 @@ function fx(dt){if(dt>0)for(const r of rs){
   const diff=Math.atan2(Math.sin(to-(r.yaw||0)),Math.cos(to-(r.yaw||0))),yaw=(r.yaw||0)+diff*ease(13);r.yaw=Math.atan2(Math.sin(yaw),Math.cos(yaw));
   const pace=Math.abs(r.sd)+Math.abs(r.sx)*1.6;
   r.amp=(r.amp||0)+(Math.min(1,pace/12)-(r.amp||0))*ease(10);r.step=(r.step||0)+Math.min(24,5+pace*.7)*dt;
-  r.lean=(r.lean||0)+(cl(r.sx*.016,.22)-(r.lean||0))*ease(12);r.tip=(r.tip||0)+((r.skid?-.3*Math.sign(r.vel):cl(r.sd*.007,.22))-(r.tip||0))*ease(8);
+  r.lean=(r.lean||0)+(cl(r.sx*.016,.22)-(r.lean||0))*ease(12);r.tip=(r.tip||0)+(cl(r.sd*.007,.22)-(r.tip||0))*ease(8);
   const air=r.h>.15;if(r.wasAir&&!air)r.squash=1;r.wasAir=air;r.squash=Math.max(0,(r.squash||0)-dt*5);
 }
   msgT=Math.max(0,msgT-dt);flash=Math.max(0,flash-dt);shake=Math.max(0,shake-dt);for(const p of parts){p.life-=dt;p.vh-=18*dt;p.h=Math.max(0,p.h+p.vh*dt);p.px+=p.vx*dt;p.d+=p.vd*dt}parts=parts.filter(p=>p.life>0)}
