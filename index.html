@@ -56,7 +56,7 @@ button:disabled{opacity:.55}button:focus-visible{outline:3px solid #6ee7ff}
 </style>
 </head><body>
 <main>
-<h1>콩콩 3D 경주 <small style="font-size:.8rem;opacity:.6">v46</small></h1>
+<h1>콩콩 3D 경주 <small style="font-size:.8rem;opacity:.6">v48</small></h1>
 <button id="openlobby" style="width:100%;margin:0 0 10px">로비 열기 (친구와 같이 하기)</button>
 <div id="stage"><canvas id="c" aria-label="경주 화면"></canvas>
 <div id="stick" role="application" aria-label="이동 조이스틱"><i></i></div>
@@ -125,7 +125,7 @@ function setCam(d){YAW=(H(d-5)+H(d-1)+H(d+3)+H(d+7))/4;const[a,b]=pose(d);CX=a-M
 const DROPS=[240,520,900,1420],DROP=26;
 const PACE=.76;                                  // 전체 속도 배율
 const LIFTS=[1100,1528],LIFT=14,PAD=5;           // 밧줄을 타고 올라가는 절벽
-const GRIP=1.3,SLIP=2.4;                        // 한 번 누를 때 올라가는 높이, 안 누르면 미끄러지는 속도
+const GRIP=1.3,SLIP=2.4;                        // 한 번 누를 때 올라가는 높이, 컴퓨터 캐릭터가 미끄러지는 속도
 // 오르막·내리막 [시작, 끝, 높이]. 낭떠러지·지름길 앞뒤는 평지
 const HILLS=[[166,232,6],[270,440,11],[740,880,12],[930,1016,8],[1440,1500,8],[1840,1990,12]];
 const hillMain=d=>{for(const[a,b,h]of HILLS)if(d>a&&d<b){const v=Math.sin((d-a)/(b-a)*Math.PI);return h*v*v}return 0};
@@ -646,7 +646,7 @@ function update(dt){
   if(want<0&&m.turbo){m.turbo=0;msg='로켓 중단';msgT=.8}   // 뒤로 당기면 로켓이 끊김
   time+=dt;const running=hold&&m.mom>0&&!m.up&&gauge>0&&!m.stun&&!m.tired&&!m.worn&&!m.fall&&!m.glide;
   m.boost=running?1:0;
-  gauge=running?Math.max(0,gauge-dt*19):Math.min(100,gauge+dt*(m.h?6:16));
+  gauge=running?Math.max(0,gauge-dt*12):Math.min(100,gauge+dt*(m.h?6:16));
   if(gauge<=0&&!m.tired)m.worn=true;
   if(m.worn&&!m.h){m.worn=false;m.tired=TIRED;m.boost=0;hold=false;beep(260,.6,'triangle',90)}
   rs.forEach((r,i)=>{
@@ -659,10 +659,10 @@ function update(dt){
       return;
     }
     if(r.up>0){
-      // 밧줄에 매달림: 안 누르면 미끄러지고, 뒤로 당기면 내려옴
+      // 밧줄에 매달림: 뒤로 당기면 내려옴 (컴퓨터 캐릭터만 안 누르면 미끄러짐)
       const a=ropeAt(r);if(i===2)shield=Math.max(0,shield-dt);
       r.stun=Math.max(0,r.stun-dt);r.turbo=0;r.boost=0;r.vel=r.vx=0;r.h=0;r.px+=(r.rx-r.px)*Math.min(1,dt*18);r.lane=laneOf(r.rx);
-      r.up=Math.max(0,r.up-(i===2&&r.mom<0?12:SLIP)*dt);
+      r.up=Math.max(0,r.up-(i!==2?SLIP:r.mom<0?12:0)*dt);   // 나는 가만히 있으면 그대로 매달려 있음
       if(i!==2){r.next=(r.next||0)-dt;if(r.next<=0&&a!==undefined){r.next=.17+Math.random()*.07;jump(r)}}
       return;
     }
@@ -1145,7 +1145,7 @@ function draw(){
   x.fillStyle='#16213add';x.fillRect(W-114,74,104,116);x.strokeStyle=item?ITEMS[item][1]:'#fff8';x.lineWidth=item?5:2;x.strokeRect(W-114,74,104,116);
   x.textAlign='center';
   if(item){x.fillStyle='#fff';x.beginPath();x.arc(W-62,116,32,0,7);x.fill();icon(item,W-62,116,32);x.fillStyle='#fff';x.font='800 18px system-ui';x.fillText(ITEMS[item][0],W-62,168);x.font='700 12px system-ui';x.fillText('X로 사용',W-62,183)}
-  else{x.fillStyle='#a9b5d6';x.font='700 14px system-ui';x.fillText('아이템 없음',W-62,137);x.font='700 11px system-ui';x.fillText('v46',W-62,182)}
+  else{x.fillStyle='#a9b5d6';x.font='700 14px system-ui';x.fillText('아이템 없음',W-62,137);x.font='700 11px system-ui';x.fillText('v48',W-62,182)}
   if(shield&&state==='play'){x.fillStyle='#a5d8ff';x.font='700 14px system-ui';x.fillText('방패 '+Math.ceil(shield)+'초',W-62,208)}
   const ib=$('item'),label=item?ITEMS[item][0]+' 사용':'아이템';if(ib.textContent!==label){ib.textContent=label;ib.style.background=item?ITEMS[item][1]:''}
   if(state==='play'&&count<=0&&time<8&&!me.mom&&!me.glide)text('조이스틱을 위로 밀면 앞으로 가요',W/2,466,22);
